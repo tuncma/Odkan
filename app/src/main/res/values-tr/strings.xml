@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Odkan</string>
+    <string name="accessibility_service_name">Odkan Otonom Çekirdek</string>
+    <string name="accessibility_service_description">Root gerektirmeyen otonom çoklu ekran ve arka plan AI yürütme servisi.</string>
+    <string name="notification_listener_service_name">Odkan Evrensel Bildirim Yöneticisi</string>
+
+    <!-- Ana Başlık ve Slogan -->
+    <string name="dashboard_title">Odkan</string>
+    <string name="dashboard_subtitle">Otonom Mobil Asistan &amp; OS Operatörü</string>
+
+    <!-- Durum Rozetleri -->
+    <string name="status_standby">Hazır</string>
+    <string name="status_reasoning">Düşünüyor…</string>
+    <string name="status_virtual_active">Otonom İcra Ediliyor</string>
+    <string name="status_human_required">Onayınız Bekleniyor</string>
+    <string name="status_self_healing">Hata</string>
+    <string name="status_active">Aktif</string>
+    <string name="status_disabled">Devre Dışı</string>
+
+    <!-- Genel Aktif / Pasif -->
+    <string name="agent_master_toggle_title">Odkan Asistan</string>
+    <string name="agent_master_active_desc">Aktif ve sesli/yazılı komutlara hazır.</string>
+    <string name="agent_master_passive_desc">Pasif durumda. Arka plan dinlemesi ve otomasyon durduruldu.</string>
+    <string name="agent_disabled_banner_title">Odkan Devre Dışı</string>
+    <string name="agent_disabled_banner_desc">Sesli uyandırma, yüzen mikrofon ve otonom görevler şu anda pasif.</string>
+    <string name="btn_enable_agent">Odkan\'u Aktifleştir</string>
+
+    <!-- Komuta / Görev Alanı -->
+    <string name="hero_prompt_title">Bugün ne yapmak istersiniz?</string>
+    <string name="user_goal_placeholder">Ajana talimat verin veya mikrofona dokunun…</string>
+    <string name="btn_execute_goal">Görevi Başlat</string>
+    <string name="btn_voice_input">Sesli Komut Ver</string>
+    <string name="voice_listening">Dinleniyor…</string>
+    <string name="voice_listening_prompt">Odkan sizi dinliyor…</string>
+    <string name="voice_confirm_prompt">Başlayayım mı? (Evet / Hayır)</string>
+    <string name="voice_confirm_question">İşlemlere başlayayım mı?</string>
+    <string name="voice_confirm_yes">Evet, Başla</string>
+    <string name="voice_confirm_no">İptal</string>
+    <string name="voice_cancelled">İşlem iptal edildi.</string>
+    <string name="voice_default_greeting">Buyurun, dinliyorum</string>
+    <string name="completion_default_title">İsteğiniz Yerine Getirilmiştir</string>
+    <string name="completion_auto_close">Bu pencere birkaç saniye içinde otomatik kapanacaktır.</string>
+
+    <!-- Hızlı Öneriler -->
+    <string name="chip_pharmacy">En Yakın Eczane</string>
+    <string name="chip_pharmacy_prompt">En yakın eczaneyi bul ve rota çiz</string>
+    <string name="chip_whatsapp">WhatsApp Mesajı</string>
+    <string name="chip_whatsapp_prompt">WhatsApp\'tan son mesaja selam yaz</string>
+    <string name="chip_route">Rota Oluştur</string>
+    <string name="chip_route_prompt">Google Haritalar\'dan rota oluştur</string>
+    <string name="chip_alarm">Alarm &amp; Hatırlatıcı</string>
+    <string name="chip_alarm_prompt">Yarın sabah 07:30 için alarm kur</string>
+
+    <!-- Çalışma Modu Seçimi -->
+    <string name="mode_selector_title">İşlem Nerede Yapılsın?</string>
+    <string name="chip_mode_virtual">Arka Planda (Gizli)</string>
+    <string name="chip_mode_primary">Canlı Ekran</string>
+
+    <!-- İzin Uyarı Kartı -->
+    <string name="permission_banner_title">Erişilebilirlik İzni Gerekli</string>
+    <string name="permission_banner_desc">Ajanın sizin yerinize uygulamaları açıp butonlara dokunabilmesi için erişilebilirlik iznini aktifleştirin.</string>
+    <string name="btn_enable_a11y">İzni Aktifleştir</string>
+    <string name="permission_all_granted">Tüm Sistem İzinleri Aktif</string>
+    <string name="permission_overlay_title">Ekran Üstünde Gösterme İzni</string>
+    <string name="settings_permissions_title">Sistem İzinleri</string>
+    <string name="perm_a11y_title">Erişilebilirlik İzni</string>
+    <string name="perm_a11y_desc">Ekranları okuyup yerinize dokunabilmesi için gereklidir.</string>
+    <string name="perm_notif_title">Bildirim Erişimi</string>
+    <string name="perm_notif_desc">Gelen bildirimleri okuyup temizleyebilmesi için gereklidir.</string>
+    <string name="perm_overlay_title">Ekran Üstünde Gösterme</string>
+    <string name="perm_overlay_desc">Yüzen mikrofon balonu için gereklidir.</string>
+    <string name="perm_battery_title">Pil Kısıtlaması Muafiyeti</string>
+    <string name="perm_battery_desc">Arka planda sesli uyandırmanın kapanmaması için önerilir.</string>
+    <string name="perm_grant_btn">İzni Ver</string>
+
+    <!-- Telemetri ve Aktivite Kartı -->
+    <string name="activity_card_title">Canlı Sistem Durumu</string>
+    <string name="telemetry_virtual_display">Arka Plan Sanal Ekran</string>
+    <string name="telemetry_active_app">Aktif Uygulama</string>
+    <string name="telemetry_fast_cache">Hızlı Hafıza (0 Token / &lt;50ms)</string>
+    <string name="telemetry_ai_calls">Yapay Zeka (LLM) Çağrıları</string>
+    <string name="telemetry_last_step">Son Durum / Yanıt</string>
+    <string name="telemetry_idle">Boşta</string>
+    <string name="telemetry_waiting_task">Görev Bekleniyor</string>
+    <string name="ask_user_title">Odkan Soruyor</string>
+    <string name="ask_user_placeholder">Cevabınızı yazın…</string>
+    <string name="ask_user_send">Gönder</string>
+
+    <!-- Ayarlar Menüsü -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_language_section">Dil / Language</string>
+    <string name="settings_language_desc">Arayüz, ses tanıma ve asistan yanıtları yeniden başlatmadan anında değişir.</string>
+    <string name="lang_turkish">Türkçe</string>
+    <string name="lang_english">English</string>
+    <string name="settings_providers_title">Yapay Zeka Sağlayıcıları</string>
+    <string name="settings_providers_empty">Henüz kayıtlı bir yapay zeka profili yok.</string>
+    <string name="role_master">MASTER</string>
+    <string name="role_backup">YEDEK %1$d</string>
+    <string name="settings_failover_title">Otomatik Yedek Geçişi (Failover)</string>
+    <string name="settings_failover_desc">Master yanıt vermezse veya kotaya takılırsa sıradaki aktif yedeğe geçer.</string>
+    <string name="settings_model_unselected">Model seçilmedi</string>
+    <string name="settings_edit">Düzenle</string>
+    <string name="settings_delete">Sil</string>
+    <string name="settings_add_provider">Yeni Yapay Zeka Sağlayıcısı Ekle</string>
+    <string name="settings_provider_type">Sağlayıcı Türü</string>
+    <string name="settings_profile_name">Profil Adı</string>
+    <string name="settings_base_url">Sunucu / Base URL</string>
+    <string name="settings_api_key">API Anahtarı</string>
+    <string name="settings_fetch_models_btn">Modelleri Getir</string>
+    <string name="settings_search_models">Listede Ara (%1$d/%2$d model)</string>
+    <string name="settings_save_profile">Profili Kaydet</string>
+    <string name="settings_cancel">İptal</string>
+    <string name="settings_api_section">Yapay Zeka Beyni (Gemini API)</string>
+    <string name="settings_gemini_api_key">Gemini API Anahtarı</string>
+    <string name="settings_gemini_api_key_hint">AI Studio anahtarınızı yapıştırın (AIzaSy...)</string>
+    <string name="settings_model_selection">Kullanılacak Model</string>
+    <string name="settings_fetch_models">API Anahtarına Göre Modelleri Getir</string>
+    <string name="settings_models_loading">Modeller kontrol ediliyor…</string>
+    <string name="settings_models_empty_hint">Geçerli modelleri görmek için yukarıdaki butona dokunun. (Aktif: %1$s)</string>
+    <string name="settings_execution_section">Varsayılan Çalışma Tercihi</string>
+    <string name="settings_execution_mode">Ekran Çalışma Modu</string>
+    <string name="mode_virtual_display">Arka Planda Gizli (Sanal Ekran)</string>
+    <string name="mode_virtual_display_desc">Siz telefonunuzu kullanırken ajan arka planda sessizce çalışır.</string>
+    <string name="mode_primary_display">Gözümün Önünde (Canlı Ekran)</string>
+    <string name="mode_primary_display_desc">Ajanın ekrandaki hareketlerini canlı olarak telefonunuzda izlersiniz.</string>
+    <string name="settings_voice_title">Ses ve Asistan Kontrolü</string>
+    <string name="settings_floating_mic_title">Yüzen Mikrofon Balonu</string>
+    <string name="settings_floating_mic_desc">Diğer uygulamaların üstünde hızlı sesli komut butonu gösterir.</string>
+    <string name="settings_wake_word_title">Eller Serbest Sesli Uyandırma</string>
+    <string name="settings_wake_word_desc">Ekran kapalıyken bile arka planda çağrı ismini dinler.</string>
+    <string name="settings_wake_phrase_label">Asistan Çağrı İsmi (örn: odkan, jarvis)</string>
+    <string name="settings_wake_greeting_label">Karşılama Mesajı (Uyanınca okunacak cevap)</string>
+    <string name="settings_tts_section">Sesli Yanıt Ayarları (TTS)</string>
+    <string name="settings_tts_status">Durum: %1$s</string>
+    <string name="settings_tts_lang_label">Dil:</string>
+    <string name="settings_tts_voice_label">Ses:</string>
+    <string name="settings_tts_auto">Sistem Varsayılanı</string>
+    <string name="settings_tts_pitch">Ses Tonu (Pitch): %1$.2fx</string>
+    <string name="settings_tts_rate">Konuşma Hızı: %1$.2fx</string>
+    <string name="settings_tts_test">Sesi Test Et</string>
+    <string name="settings_tts_test_sample">Merhaba, ben Odkan. Ses ayarlarınız hazır.</string>
+    <string name="settings_default_assist_btn">Varsayılan Dijital Asistan Yap</string>
+    <string name="settings_default_assist_desc">Hey Google yerine cihazın varsayılan asistanı olarak Odkan\'u atayabilirsiniz.</string>
+    <string name="settings_vosk_download">Offline Ses Modelini İndir (~40 MB)</string>
+    <string name="settings_vosk_downloading">Offline Ses Modeli İndiriliyor (%1$d%%)…</string>
+    <string name="settings_vosk_ready">Offline Wake-Word ses modeli cihazda hazır.</string>
+    <string name="settings_mic_permission_needed">Sesli uyandırma için mikrofon izni gerekli.</string>
+    <string name="settings_overlay_permission_needed">Ekran üstünde gösterme izni gerekli.</string>
+    <string name="btn_save_settings">Ayarları Kaydet</string>
+    <string name="settings_saved_toast">Ayarlar kaydedildi</string>
+    <string name="settings_backup_title">Ayarları Yedekle &amp; Geri Yükle</string>
+    <string name="settings_backup_desc">Tüm AI profillerinizi, API anahtarlarınızı ve ses ayarlarınızı JSON dosyasına kaydedin veya geri yükleyin.</string>
+    <string name="settings_export_btn">Yedeği Dışa Aktar</string>
+    <string name="settings_import_btn">Yedekten Geri Yükle</string>
+    <string name="settings_export_ok">Yedek dosyası kaydedildi</string>
+    <string name="settings_import_ok">Ayarlar yedekten geri yüklendi</string>
+    <string name="settings_import_err">Geçersiz yedek dosyası</string>
+    <string name="settings_token_title">Token Kullanımı ve Limit</string>
+    <string name="settings_token_usage">Bugün: %1$d token (%2$d istek) • Bu Ay: %3$d token</string>
+    <string name="settings_token_limit_label">Günlük Token Limiti (0 = Sınırsız)</string>
+    <string name="settings_token_warning_toggle">Günlük limit dolunca uyar</string>
+
+    <!-- Alt Eylem Butonları -->
+    <string name="btn_init_vd">Sanal Ekranı Test Et</string>
+    <string name="btn_emergency_stop">Acil Durdur</string>
+
+    <!-- Alt Gezinme & Kayıtlar -->
+    <string name="nav_panel">Asistan</string>
+    <string name="nav_logs">Etkinlikler</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="logs_title">Etkinlikler</string>
+    <string name="logs_copy">Kopyala</string>
+    <string name="logs_clear">Temizle</string>
+    <string name="logs_copied_toast">Kayıtlar panoya kopyalandı</string>
+    <string name="logs_empty">Henüz bir oturum kaydı yok. Görev başlattığınızda yapay zeka istekleri, araç çağrıları ve süreleri burada görünecektir.</string>
+
+    <!-- Servisler ve Bildirimler -->
+    <string name="notif_wake_title">Odkan Sesli Uyandırma</string>
+    <string name="notif_wake_listening">\"%1$s\" çağrısı dinleniyor…</string>
+    <string name="notif_wake_error_title">WakeWord başlatılamadı</string>
+    <string name="notif_wake_model_missing">Offline ses modeli yüklü değil.</string>
+    <string name="notif_floating_title">Odkan Yüzen Mikrofon</string>
+    <string name="notif_floating_desc">Hızlı sesli komut balonu aktif</string>
+    <string name="tts_initializing">Başlatılıyor…</string>
+    <string name="tts_ready">Sesli Motor (TTS) Hazır</string>
+    <string name="tts_error">Hata (durum=%1$d)</string>
+    <string name="tts_failed">Sesli Motor (TTS) Başlatılamadı</string>
+</resources>

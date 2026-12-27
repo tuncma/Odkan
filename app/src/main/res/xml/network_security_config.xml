@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Yerel ağdaki (Ollama / LM Studio vb.) sunucular için HTTP izni korunur -->
+    <base-config cleartextTrafficPermitted="true" />
+    <!-- Tüm bulut yapay zeka sağlayıcıları için HTTPS zorunludur -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">nvidia.com</domain>
+        <domain includeSubdomains="true">openai.com</domain>
+        <domain includeSubdomains="true">openrouter.ai</domain>
+    </domain-config>
+</network-security-config>

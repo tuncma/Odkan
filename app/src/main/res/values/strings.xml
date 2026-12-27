@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Odkan</string>
+    <string name="accessibility_service_name">Odkan Autonomous Core</string>
+    <string name="accessibility_service_description">Rootless autonomous multi-display and background AI execution service.</string>
+    <string name="notification_listener_service_name">Odkan Universal Triage Hub</string>
+
+    <!-- Main Title & Subtitle -->
+    <string name="dashboard_title">Odkan</string>
+    <string name="dashboard_subtitle">Autonomous Mobile Assistant &amp; OS Operator</string>
+
+    <!-- Status Badges -->
+    <string name="status_standby">Ready</string>
+    <string name="status_reasoning">Thinking…</string>
+    <string name="status_virtual_active">Executing Task</string>
+    <string name="status_human_required">Action Required</string>
+    <string name="status_self_healing">Error</string>
+    <string name="status_active">Active</string>
+    <string name="status_disabled">Disabled</string>
+
+    <!-- Master Enable / Disable -->
+    <string name="agent_master_toggle_title">Odkan Assistant</string>
+    <string name="agent_master_active_desc">Active and ready for voice or text commands.</string>
+    <string name="agent_master_passive_desc">Paused. Background listening and automation are stopped.</string>
+    <string name="agent_disabled_banner_title">Odkan is Paused</string>
+    <string name="agent_disabled_banner_desc">Voice wake-word, floating mic, and autonomous tasks are currently disabled.</string>
+    <string name="btn_enable_agent">Enable Odkan</string>
+
+    <!-- Command / Prompt Hero -->
+    <string name="hero_prompt_title">What would you like to do?</string>
+    <string name="user_goal_placeholder">Type a command or tap the microphone…</string>
+    <string name="btn_execute_goal">Execute Task</string>
+    <string name="btn_voice_input">Voice Command</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_listening_prompt">Odkan is listening…</string>
+    <string name="voice_confirm_prompt">Should I start? (Yes / No)</string>
+    <string name="voice_confirm_question">Should I start?</string>
+    <string name="voice_confirm_yes">Yes, Start</string>
+    <string name="voice_confirm_no">Cancel</string>
+    <string name="voice_cancelled">Action cancelled.</string>
+    <string name="voice_default_greeting">Yes, I am listening</string>
+    <string name="completion_default_title">Your Request Has Been Completed</string>
+    <string name="completion_auto_close">This window will close automatically in a few seconds.</string>
+
+    <!-- Quick Chips -->
+    <string name="chip_pharmacy">Nearest Pharmacy</string>
+    <string name="chip_pharmacy_prompt">Find the nearest open pharmacy and draw a route</string>
+    <string name="chip_whatsapp">WhatsApp Message</string>
+    <string name="chip_whatsapp_prompt">Open WhatsApp and reply hello to the last chat</string>
+    <string name="chip_route">Navigation Route</string>
+    <string name="chip_route_prompt">Open Google Maps and start a route</string>
+    <string name="chip_alarm">Set Alarm &amp; Reminder</string>
+    <string name="chip_alarm_prompt">Set an alarm for tomorrow morning at 07:30</string>
+
+    <!-- Mode Selector -->
+    <string name="mode_selector_title">Where should task execute?</string>
+    <string name="chip_mode_virtual">Background (Hidden)</string>
+    <string name="chip_mode_primary">Live On-Screen</string>
+
+    <!-- Permissions Banner -->
+    <string name="permission_banner_title">Accessibility Permission Needed</string>
+    <string name="permission_banner_desc">Enable accessibility so the agent can interact with screens and tap buttons on your behalf.</string>
+    <string name="btn_enable_a11y">Enable Accessibility</string>
+    <string name="permission_all_granted">All System Bridges Active</string>
+    <string name="permission_overlay_title">Display Over Other Apps</string>
+    <string name="settings_permissions_title">System Permissions</string>
+    <string name="perm_a11y_title">Accessibility Service</string>
+    <string name="perm_a11y_desc">Required to read screens and tap buttons on your behalf.</string>
+    <string name="perm_notif_title">Notification Access</string>
+    <string name="perm_notif_desc">Required to read and clear incoming notifications.</string>
+    <string name="perm_overlay_title">Display Over Other Apps</string>
+    <string name="perm_overlay_desc">Required for the floating microphone bubble.</string>
+    <string name="perm_battery_title">Unrestricted Battery</string>
+    <string name="perm_battery_desc">Keeps voice wake-word active without being killed in background.</string>
+    <string name="perm_grant_btn">Enable</string>
+
+    <!-- Activity & Telemetry -->
+    <string name="activity_card_title">Live System Status</string>
+    <string name="telemetry_virtual_display">Background Virtual Display</string>
+    <string name="telemetry_active_app">Target Application</string>
+    <string name="telemetry_fast_cache">Instant Cache (0 Token / &lt;50ms)</string>
+    <string name="telemetry_ai_calls">AI Reasoning Steps</string>
+    <string name="telemetry_last_step">Latest Status / Reply</string>
+    <string name="telemetry_idle">Idle</string>
+    <string name="telemetry_waiting_task">Awaiting Command</string>
+    <string name="ask_user_title">Odkan Asks</string>
+    <string name="ask_user_placeholder">Type your answer…</string>
+    <string name="ask_user_send">Send</string>
+
+    <!-- Settings Menu -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language_section">Language</string>
+    <string name="settings_language_desc">Switches interface, voice recognition, and assistant replies immediately.</string>
+    <string name="lang_turkish">Türkçe</string>
+    <string name="lang_english">English</string>
+    <string name="settings_providers_title">AI Providers</string>
+    <string name="settings_providers_empty">No AI provider profile saved yet.</string>
+    <string name="role_master">MASTER</string>
+    <string name="role_backup">BACKUP %1$d</string>
+    <string name="settings_failover_title">Auto-Switch to Backup</string>
+    <string name="settings_failover_desc">Switches to the next active AI if Master hits quota or fails to respond.</string>
+    <string name="settings_model_unselected">No model selected</string>
+    <string name="settings_edit">Edit</string>
+    <string name="settings_delete">Delete</string>
+    <string name="settings_add_provider">Add New AI Provider</string>
+    <string name="settings_provider_type">Provider Type</string>
+    <string name="settings_profile_name">Profile Name</string>
+    <string name="settings_base_url">Server / Base URL</string>
+    <string name="settings_api_key">API Key</string>
+    <string name="settings_fetch_models_btn">Fetch Models</string>
+    <string name="settings_search_models">Search List (%1$d/%2$d models)</string>
+    <string name="settings_save_profile">Save Profile</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_api_section">AI Brain (Gemini API)</string>
+    <string name="settings_gemini_api_key">Gemini API Key</string>
+    <string name="settings_gemini_api_key_hint">Paste your AI Studio key (AIzaSy...)</string>
+    <string name="settings_model_selection">AI Model</string>
+    <string name="settings_fetch_models">Fetch Models for API Key</string>
+    <string name="settings_models_loading">Checking available models…</string>
+    <string name="settings_models_empty_hint">Tap above to load valid models for your key. (Current: %1$s)</string>
+    <string name="settings_execution_section">Default Execution Preference</string>
+    <string name="settings_execution_mode">Screen Execution Mode</string>
+    <string name="mode_virtual_display">Background Sandbox (Virtual Display)</string>
+    <string name="mode_virtual_display_desc">The agent works quietly in the background while you continue using your phone.</string>
+    <string name="mode_primary_display">Live On-Screen (Foreground)</string>
+    <string name="mode_primary_display_desc">Watch the agent tap and navigate live on your actual phone display.</string>
+    <string name="settings_voice_title">Voice &amp; Assistant Control</string>
+    <string name="settings_floating_mic_title">Floating Mic Bubble</string>
+    <string name="settings_floating_mic_desc">Shows a quick voice button over other apps.</string>
+    <string name="settings_wake_word_title">Hands-Free Wake Word</string>
+    <string name="settings_wake_word_desc">Listens in the background even when the screen is off.</string>
+    <string name="settings_wake_phrase_label">Wake Word / Name (e.g. odkan, jarvis)</string>
+    <string name="settings_wake_greeting_label">Greeting Reply (spoken on wake)</string>
+    <string name="settings_tts_section">Voice Output (TTS)</string>
+    <string name="settings_tts_status">Status: %1$s</string>
+    <string name="settings_tts_lang_label">Language:</string>
+    <string name="settings_tts_voice_label">Voice:</string>
+    <string name="settings_tts_auto">System Default</string>
+    <string name="settings_tts_pitch">Pitch: %1$.2fx</string>
+    <string name="settings_tts_rate">Speed: %1$.2fx</string>
+    <string name="settings_tts_test">Test Voice</string>
+    <string name="settings_tts_test_sample">Hello, I am Odkan. Your voice settings are ready.</string>
+    <string name="settings_default_assist_btn">Set as Default Digital Assistant</string>
+    <string name="settings_default_assist_desc">You can assign Odkan as your device default assistant instead of Google.</string>
+    <string name="settings_vosk_download">Download Offline Voice Model (~40 MB)</string>
+    <string name="settings_vosk_downloading">Downloading Offline Voice Model (%1$d%%)…</string>
+    <string name="settings_vosk_ready">Offline Wake-Word voice model is ready on device.</string>
+    <string name="settings_mic_permission_needed">Microphone permission is required for wake-word listening.</string>
+    <string name="settings_overlay_permission_needed">Display over other apps permission is required.</string>
+    <string name="btn_save_settings">Save Settings</string>
+    <string name="settings_saved_toast">Settings saved</string>
+    <string name="settings_backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_desc">Export all AI profiles, API keys, and voice settings to a JSON file, or restore anytime.</string>
+    <string name="settings_export_btn">Export Backup</string>
+    <string name="settings_import_btn">Restore Backup</string>
+    <string name="settings_export_ok">Backup saved successfully</string>
+    <string name="settings_import_ok">Settings restored</string>
+    <string name="settings_import_err">Invalid backup file</string>
+    <string name="settings_token_title">Token Usage &amp; Limit</string>
+    <string name="settings_token_usage">Today: %1$d tokens (%2$d reqs) • Month: %3$d tokens</string>
+    <string name="settings_token_limit_label">Daily Token Limit (0 = Unlimited)</string>
+    <string name="settings_token_warning_toggle">Warn when daily limit is reached</string>
+
+    <!-- Actions -->
+    <string name="btn_init_vd">Test Sandbox Display</string>
+    <string name="btn_emergency_stop">Emergency Stop</string>
+
+    <!-- Navigation & Logs -->
+    <string name="nav_panel">Assistant</string>
+    <string name="nav_logs">Activity</string>
+    <string name="nav_settings">Settings</string>
+    <string name="logs_title">Activity</string>
+    <string name="logs_copy">Copy</string>
+    <string name="logs_clear">Clear</string>
+    <string name="logs_copied_toast">Logs copied to clipboard</string>
+    <string name="logs_empty">No logs yet. Start a task to inspect AI requests, tool calls, tokens, and latency.</string>
+
+    <!-- Services & Notifications -->
+    <string name="notif_wake_title">Odkan Voice Wake-Word</string>
+    <string name="notif_wake_listening">Listening for \"%1$s\"…</string>
+    <string name="notif_wake_error_title">Wake-Word could not start</string>
+    <string name="notif_wake_model_missing">Offline voice model is not installed.</string>
+    <string name="notif_floating_title">Odkan Floating Mic</string>
+    <string name="notif_floating_desc">Quick voice command bubble is active</string>
+    <string name="tts_initializing">Initializing…</string>
+    <string name="tts_ready">Voice Engine (TTS) Ready</string>
+    <string name="tts_error">Error (status=%1$d)</string>
+    <string name="tts_failed">Voice Engine (TTS) Failed to Start</string>
+</resources>

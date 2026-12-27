@@ -1,0 +1,27 @@
+# Gradle & Build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+output/
+
+# Local & IDE files
+local.properties
+*.iml
+.idea/
+.DS_Store
+Thumbs.db
+
+# Heap dumps & Profiling
+*.hprof
+*.jfr
+
+# Signing & Secrets
+*.jks
+*.keystore
+odkan_backup.json
+
+# Internal assistant tracking notes
+task_tracker.md
+walkthrough.md
