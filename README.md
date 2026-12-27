@@ -1,7 +1,5 @@
 # Odkan — Telefonunuzu Sizin Yerinizde Yöneten Otonom Android Ajanı (Beta)
 
-[English Documentation](#english)
-
 > **Durum:** Aktif geliştirme aşamasında (Beta). Yeni cihaz testleri, hata bildirimleri ve pull request katkıları açıktır.
 
 Bugüne kadar telefonlardaki sesli asistanlardan tek bir şey gördük: alarm kurmak, hava durumunu okumak ve karmaşık bir iş gelince "bunu yapamıyorum" demek. Bilgisayar tarafında **Cline**, **Google Antigravity** ve **OpenAI Skydive** gibi ajanlar ekranı görüp işi baştan sona kendi hallederken, cebimizdeki telefon hâlâ ilkel komutlara mahkumdu.
@@ -148,8 +146,6 @@ Projeyi Android Studio ile açabilir veya proje kök dizininde aşağıdaki komu
 <a id="english"></a>
 
 # Odkan — Autonomous AI Agent That Operates Your Android Device (Beta)
-
-[Türkçe Dokümantasyon](#odkan--telefonunuzu-sizin-yerinizde-yöneten-otonom-android-ajanı-beta)
 
 > **Status:** Active early Beta. Real-device testing, bug reports, and pull requests are welcome.
 
