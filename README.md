@@ -16,15 +16,17 @@ Odkan bir sohbet botu değildir. Hedefi söylersiniz, yolu o çıkarır. Masaüs
 
 ## Canlı Demolar
 
-> Videoları izlemek için GitHub sayfasına yüklenen MP4 oynatıcılarını kullanabilirsiniz (`Odkan_Demo_TR_Synced.mp4` ve `Odkan_Demo_Synced.mp4`).
-
 ### 1. Ücretsiz Gemini Hesaplarıyla Kesintisiz Auto-Failover (00:56)
-- **Video:** [Odkan_Demo_TR_GitHub.mp4](https://github.com/tuncma/Odkan/blob/main/docs/images/Odkan_Demo_TR_GitHub.mp4)
+
+https://github.com/user-attachments/assets/3082b360-4531-4e28-8609-61d33c235db1
+
 - **Komut:** *"Pil göstergesinin yanında yüzdesi de yazsın"* (Türkçe cihaz, ücretsiz Gemini profilleri)
 - **Öne Çıkanlar:** `00:23` anında birinci ücretsiz Gemini hesabı yanıt vermediğinde oturum bağlamını kaybetmeden otomatik olarak **`Google Gemini 2`** yedek hesabına geçer; tek aramada `Pil yüzdesini göster` anahtarını açar ve `00:56`'da ana ekrana döner.
 
 ### 2. Çapraz Dil: İngilizce Sesli Komut ile Türkçe Cihazda Gizli Android Auto Ayarı (01:57)
-- **Video:** [Odkan_Demo_EN_GitHub.mp4](https://github.com/tuncma/Odkan/blob/main/docs/images/Odkan_Demo_EN_GitHub.mp4)
+
+https://github.com/user-attachments/assets/3c4f21fb-4bae-4fe3-ad52-7f3b0bb34791
+
 - **Komut:** *"Start the head unit server in Android Auto"* (İngilizce sesli komut, **Türkçe** Samsung Galaxy Note 8)
 - **Öne Çıkanlar:** Sabit koordinat veya makro olmadan Ayarlar → *Uygulama bilgileri* → *Uygulama içi bildirim ayarları* yolunu kendisi keşfeder, geliştirici menüsünden **`Ana birim sunucusunu başlat`** seçeneğini etkinleştirir ve onay alarak ana ekrana döner.
 
@@ -175,15 +177,17 @@ You do not need an expensive API budget to run it. Beta testing runs on the **fr
 
 ## Live Demos
 
-> Watch the synced screen recordings attached to this repository (`Odkan_Demo_TR_Synced.mp4` and `Odkan_Demo_Synced.mp4`).
-
 ### 1. Seamless Auto-Failover Across Free-Tier Gemini Accounts (00:56)
-- **Video:** [Odkan_Demo_TR_GitHub.mp4](https://github.com/tuncma/Odkan/blob/main/docs/images/Odkan_Demo_TR_GitHub.mp4)
+
+https://github.com/user-attachments/assets/3082b360-4531-4e28-8609-61d33c235db1
+
 - **Voice Goal:** *"Show the battery percentage next to the battery icon"* (free-tier Gemini profiles)
 - **Highlight:** At `00:23`, when the primary free Gemini account stops responding, Odkan preserves session context, automatically fails over to **`Google Gemini 2`**, flips the target switch on the first search attempt, and returns home hands-free.
 
 ### 2. Cross-Language Control: English Voice Command on a Turkish Android Device (01:57)
-- **Video:** [Odkan_Demo_EN_GitHub.mp4](https://github.com/tuncma/Odkan/blob/main/docs/images/Odkan_Demo_EN_GitHub.mp4)
+
+https://github.com/user-attachments/assets/3c4f21fb-4bae-4fe3-ad52-7f3b0bb34791
+
 - **Voice Goal:** *"Start the head unit server in Android Auto"* (English voice command on a **Turkish-locale** Samsung Galaxy Note 8)
 - **Highlight:** With zero hardcoded coordinates or scripts, Odkan navigates Settings → *App Info* → *In-app notification settings*, opens the developer menu, enables **Start head unit server**, and confirms returning home.
 
