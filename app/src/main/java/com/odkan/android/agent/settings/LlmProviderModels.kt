@@ -33,11 +33,16 @@ enum class LlmProviderType(
         isUrlEditable = false
     ),
     CUSTOM_LOCAL(
-        displayName = "Kendi Sunucum / Local",
+        displayName = "Custom Server / Local",
         defaultBaseUrl = "http://192.168.1.100:11434/v1",
         requiresApiKey = false,
         isUrlEditable = true
-    )
+    );
+
+    fun localizedDisplayName(isTr: Boolean): String = when (this) {
+        CUSTOM_LOCAL -> if (isTr) "Kendi Sunucum / Local" else "Custom Server / Local"
+        else -> displayName
+    }
 }
 
 data class LlmProviderProfile(

@@ -1,76 +1,95 @@
+[Read in English](#english)
+
 # Odkan — Telefonunuzu Sizin Yerinizde Yöneten Otonom Android Ajanı (Beta)
 
-> **Durum:** Aktif geliştirme aşamasında (Beta). Yeni cihaz testleri, hata bildirimleri ve pull request katkıları açıktır.
+> **Durum:** Erken Beta aşamasında aktif geliştirme. Gerçek cihaz testleri, hata bildirimleri ve pull request katkıları açıktır.
 
-Bugüne kadar telefonlardaki sesli asistanlardan tek bir şey gördük: alarm kurmak, hava durumunu okumak ve karmaşık bir iş gelince "bunu yapamıyorum" demek. Bilgisayar tarafında **Cline**, **Google Antigravity** ve **OpenAI Skydive** gibi ajanlar ekranı görüp işi baştan sona kendi hallederken, cebimizdeki telefon hâlâ ilkel komutlara mahkumdu.
+Bugüne kadar telefonlardaki sesli asistanlar hep aynı kalıpta kaldı: alarm kur, hava durumunu oku, karmaşık bir iş gelince de "bunu yapamıyorum" de. Masaüstünde **Cline**, **Google Antigravity** ve **OpenAI Skydive** gibi ajanlar ekranı okuyup karar veriyor, araç üretip işi baştan sona tamamlıyor. Mobil taraf ise hâlâ sabit kısayollara mahkumdu.
 
-**Odkan**, o otonom ajan devrini Android'e taşıyor.
+**Odkan**, o otonom ajan mimarisini doğrudan Android işletim sisteminin içine getirir.
 
-Odkan bir sohbet botu değildir. Hedefi söylersiniz, gerisini o düşünür. Hangi uygulamanın açılacağını, hangi menüye girileceğini, açılış reklamının nasıl kapatılacağını ve işin gerçekten bitip bitmediğini kendi değerlendirir. Ekrana dokunması gerekiyorsa dokunur; uygulama açmadan arka planda halledebiliyorsa tek satır sistem çağrısıyla bitirir.
+Odkan bir sohbet botu değildir. Hedefi söylersiniz, yolu o çıkarır. Masaüstü bir ajana her görev için binlerce ayrı kalıp fonksiyon verilmez; eline terminal, dosya ve tarayıcı verilir, gerisini o çözer. Odkan da telefonda 50 tane kırılgan ezber araç taşımak yerine işletim sisteminin temel yeteneklerini doğrudan yapay zekanın eline verir: dinamik Android Intent'ler kurar, ContentProvider veritabanlarını sorgular, gerektiğinde arka planda HTTP/web araması yapar, yetmediği yerde insan gibi ekrana dokunup kaydırarak işi bitirir.
 
-Üstelik bunun için yüksek API faturaları ödemeniz gerekmez. Beta testlerinin tamamı **Google Gemini** ve **NVIDIA NIM'in ücretsiz (free tier) modelleri** üzerinde gerçekleştirilmiştir. Ücretsiz katmandaki hafif ve hızlı modellerle dahi telefon ayarlarını değiştirmekten uygulama içi görevleri tamamlamaya kadar son derece akıcı ve tatmin edici performans vermektedir.
+Üstelik yüksek API maliyetleri gerektirmez. Saha testlerinin tamamı **Google Gemini ve NVIDIA NIM'in ücretsiz (free tier) modelleri** üzerinde yapılmıştır. Küçük ve hızlı ücretsiz modeller bile sistem ayarlarının derinliklerine inebiliyor, çok adımlı uygulama akışlarını tamamlıyor ve günlük kullanımda akıcı sonuç veriyor.
+
+---
+
+## Canlı Demolar
+
+> Videoları izlemek için GitHub sayfasına yüklenen MP4 oynatıcılarını kullanabilirsiniz (`Odkan_Demo_TR_Synced.mp4` ve `Odkan_Demo_Synced.mp4`).
+
+### 1. Ücretsiz Gemini Hesaplarıyla Kesintisiz Auto-Failover (00:56)
+- **Komut:** *"Pil göstergesinin yanında yüzdesi de yazsın"* (Türkçe cihaz, ücretsiz Gemini profilleri)
+- **Öne Çıkanlar:** `00:23` anında birinci ücretsiz Gemini hesabı yanıt vermediğinde oturum bağlamını kaybetmeden otomatik olarak **`Google Gemini 2`** yedek hesabına geçer; tek aramada `Pil yüzdesini göster` anahtarını açar ve `00:56`'da ana ekrana döner.
+
+### 2. Çapraz Dil: İngilizce Sesli Komut ile Türkçe Cihazda Gizli Android Auto Ayarı (01:57)
+- **Komut:** *"Start the head unit server in Android Auto"* (İngilizce sesli komut, **Türkçe** Samsung Galaxy Note 8)
+- **Öne Çıkanlar:** Sabit koordinat veya makro olmadan Ayarlar → *Uygulama bilgileri* → *Uygulama içi bildirim ayarları* yolunu kendisi keşfeder, geliştirici menüsünden **`Ana birim sunucusunu başlat`** seçeneğini etkinleştirir ve onay alarak ana ekrana döner.
+
+### Ekran Görüntüleri
+
+| Asistan Paneli (`Beta V0.1.1`) | Ayarlar ve Dil Kontrolü |
+| :---: | :---: |
+| <img src="docs/images/Screenshot_0.png" width="260" alt="Odkan Ana Ekran" /> | <img src="docs/images/Screenshot_1.png" width="260" alt="Odkan Ayarlar" /> |
 
 ---
 
 ## Odkan Neler Yapabilir?
 
-Bir komutu verdiğinizde Odkan aynı anda hem arayüzü hem sistem servislerini kullanır:
+Bir istek geldiğinde Odkan bunu üç yoldan hangisinin çözeceğine kendisi karar verir:
 
-- **Sistem Ayarlarını Kendi Bulur ve Değiştirir:** Ayarlar uygulamasını açar, menü hiyerarşisinde gezinir, Wi-Fi ağına şifre girip bağlanır, telefon adını değiştirir, durum çubuğunda pil yüzdesini açar, bağlantı ve ses tercihlerini istediğiniz şekilde günceller.
-- **Ekranı Hem Okur Hem Görür:** Önce düşük maliyetli Accessibility ağacını tarar. Harita, özel çizim ekranları veya kapatma butonu gizlenmiş reklamlar karşısına çıktığında `capture_screen` ile ekran görüntüsü alır ve görsel destekli modele (Vision LLM) göndererek koordinatı nokta atışı bulur.
-- **Uygulama Açmadan Arka Planda Çalışır:** Telefon kilitliyken veya ekran kapalıyken bile okunmamış bildirimleri özetler, gereksizleri temizler, rehberden kişi bulur, SMS okur/gönderir, takvime etkinlik işler, alarm kurar, ses kanallarını (medya, bildirim, zil, alarm) ayrı ayrı ayarlar.
-- **Ücretsiz Modeller ve Otomatik Yedekleme (Failover):** Google Gemini, NVIDIA NIM, OpenAI ve OpenRouter anahtarlarınızı aynı anda tanımlayabilirsiniz. İsterseniz evinizdeki ya da sunucunuzdaki Ollama / LM Studio modeline bağlarsınız. Üstteki ücretsiz sağlayıcı dakikalık kotaya takıldığında Odkan oturumu kesmeden otomatik olarak sıradaki yedek modele geçer.
-- **Arka Planda Gizli Çalışma (Sanal Ekran):** Shizuku yetkisi olan cihazlarda uygulamaları arka planda izole bir sanal ekranda açar. Siz başka bir iş yaparken o arka planda görevi sessizce tamamlar ve sesini de izole eder.
-- **İnternetsiz Uyandırma ve Tam Sesli Kontrol:** Vosk motoruyla belirlediğiniz çağrı kelimesini ("odkan" ya da kendi seçtiğiniz isim) çevrimdışı dinler. Komutu alır, adımları kısaca seslendirir. Yanlış bir yöne gittiğini görürseniz "dur" veya "iptal" demeniz yeterlidir.
-- **Şişmeyen Öğrenme Havuzu (`recall` / `remember`):** Her komutta geçmişi baştan gönderip token yakmaz. Öğrendiği tercihleri ve uygulama deneyimlerini yerel veritabanında tutar; sadece o an işine yarayan bilgiyi sorgular.
-
----
-
-## Benzer Projelerden Farkı Ne?
-
-- **Cline / Antigravity** kod editörünüzde ve geliştirme ortamınızda yaşar; **Odkan** doğrudan Android işletim sisteminin içinde yaşar.
-- **Skydive** masaüstünde ekranı görüp klavye/fare yönetir; **Odkan** aynı "ekranı gör + karar ver + eyleme geç" döngüsünü mobil cihaza, dokunmatik arayüze, bildirimlere ve Android sistem araçlarına taşır.
-- Hazır makro veya koordinat ezberi kullanmaz. Farklı telefon markalarında (Samsung One UI, Xiaomi HyperOS, saf Android) ekranı canlı okuyarak uyum sağlar.
+1. **Genel Bilgiyse Hiç Ekran Açmaz:** "Benzin nasıl üretilir?" gibi canlı veri veya cihaz müdahalesi gerektirmeyen soruları 1. turda doğrudan yanıtlayıp bitirir.
+2. **Canlı Dış Veri Gerekiyorsa Arka Planda Sessizce Çözer:** "Bugün İstanbul'da benzin litre fiyatı ne kadar?" gibi bir soruda kullanıcı *"ekranda göster"* demediyse tarayıcı açıp ekranı kirletmez. `fetch_web` ile arka planda veriyi çekip sesli özetler.
+3. **Telefon İşi veya Görsel Akışsa İşletim Sistemini Kullanır:**
+   - **Sistem ve Donanım Ayarları:** Wi-Fi ağına şifreyle bağlanır, Bluetooth ve ses kanallarını kontrol eder, pil yüzdesini durum çubuğuna açar, kilit ekranı bilgilerini düzenler, Android Auto geliştirici menüsü gibi gizli ekranlara girip ana birim sunucusunu başlatır.
+   - **Uygulamaları Hem Okur Hem Görür:** Önce düşük token maliyetli Accessibility DOM ağacını okur. Düğme metni olmayan kamera, harita veya tam ekran reklam gibi özel arayüzlerde ekran görüntüsü alıp görsel modelle koordinat bulur.
+   - **Başlatıcı İkonu Olmayan Sistem Uygulamalarını da Bulur:** Ana ekranda ikonu bulunmayan sistem ve ayar modüllerini (`Android Auto` gibi) filtreleyip doğrudan ayar aktivitelerinden açabilir.
+   - **Kullanıcı Adına Varsayım Yapmaz:** Yazılacak metin, mesaj içeriği veya karar noktası eksikse kendi kafasından değer uydurmaz; `ask_user` ile durup size sorar ve yanıtınızı sesle ya da dokunarak alıp devam eder.
+   - **Sesli Uyandırma ve Canlı Yüzen Balon:** Çevrimdışı Vosk motoruyla belirlediğiniz isimle uyanır. Siz konuşurken mikrofon simgesi ses şiddetine göre titreşir; sessiz beklerken sabit durur. AI düşünürken veya ekranda çalışırken balonda beyin simgesi belirir; konuşurken ses dalgası gösterir. İstediğiniz anda "dur" veya "iptal" diyerek kesebilirsiniz.
+   - **Sağlayıcı Kotasında Yedek Model (Failover):** Google Gemini, NVIDIA NIM, OpenAI, OpenRouter ya da yerel ağınızdaki Ollama / LM Studio sunucusunu aynı anda tanımlayabilirsiniz. Ücretsiz sağlayıcı dakikalık limite takıldığında oturumu koparmadan sıradaki yedeğe geçer.
 
 ---
 
-## Beta Durumu ve Katkı Çağrısı
+## Benzer Projelerden Farkı
 
-Odkan şu anda **erken Beta** aşamasındadır ve aktif olarak geliştirilmektedir. Yapılan saha testlerinde özellikle **NVIDIA NIM ve Google Gemini ücretsiz modelleriyle** yüksek doğruluk ve tatmin edici hız yakalanmıştır. Farklı Android sürümleri ve üretici arayüzleri (Samsung, Xiaomi, Pixel, Oppo vb.) farklı erişilebilirlik davranışları gösterebildiği için gerçek cihaz geri bildirimleri projeyi hızla ileri taşır.
-
-Destek verebileceğiniz alanlar:
-- Farklı cihaz ve Android sürümlerinde deneyip karşılaştığınız hata veya takılmaları **Issue** olarak açmak,
-- Yeni cihaz araçları (`AgentTool` arayüzünü uygulayan modüller) eklemek,
-- Çoklu adım planlama, görsel koordinat doğruluğu ve yerel/ücretsiz LLM profilleri için **Pull Request** göndermek.
+- **Cline / Google Antigravity** geliştirme ortamınızda dosya ve terminal yönetir; **Odkan** doğrudan Android cihazın içinde yaşar ve telefonu yönetir.
+- **OpenAI Skydive** masaüstü ekranını görür ve klavye/fare kullanır; **Odkan** aynı gözlem-karar-eylem döngüsünü dokunmatik arayüze, Android Intent sistemine, bildirimlere ve donanım izinlerine taşır.
+- Sabit koordinat veya makro ezberi yoktur. Samsung One UI, Xiaomi HyperOS veya saf Android ekranlarını canlı okuyarak uyum sağlar; bir düğme `ACTION_CLICK` erişilebilirlik tıklamasına tepki vermediğinde otomatik olarak gerçek koordinat dokunuşuna düşer.
 
 ---
 
 ## Teknik Mimari
 
-Odkan, Android `minSdk 28` (Android 9) ile `targetSdk 35` (Android 15) aralığında çalışacak şekilde saf Kotlin ve Jetpack Compose ile geliştirilmiştir.
+Odkan, `minSdk 28` (Android 9) ile `targetSdk 35` (Android 15) aralığında saf Kotlin ve Jetpack Compose ile geliştirilmiştir.
 
 ### Teknoloji Yığını
 
 | Katman | Kullanılan Teknolojiler |
 | :--- | :--- |
 | **Dil ve Derleme** | Kotlin `2.0.21`, AGP `8.7.2`, JVM Target `17`, KSP `2.0.21-1.0.28` |
-| **Arayüz** | Jetpack Compose (BOM `2024.10.01`), Material 3, anlık TR/EN dil değişimi |
+| **Arayüz ve Overlay** | Jetpack Compose (BOM `2024.10.01`), Material 3 (`material-icons-extended`), `WindowManager` |
 | **Kalıcı Hafıza** | Room `2.6.1` (`UserMemoryEntity`, `ScheduledTaskEntity`, `AudioJournalEntity`) |
-| **Zamanlama** | WorkManager `2.9.0` (`CoroutineWorker`), Kotlin Coroutines `1.9.0` |
-| **Ses Altyapısı** | Vosk Android `0.3.75` (çevrimdışı wake-word), Android `TextToSpeech` ve `SpeechRecognizer` |
-| **Sistem ve Konum** | `AccessibilityService`, `NotificationListenerService`, Shizuku API `13.1.5`, Play Services Location `21.3.0` |
+| **Zamanlama ve Asenkron** | WorkManager `2.9.0` (`CoroutineWorker`), Kotlin Coroutines `1.9.0`, Serialization `1.7.3` |
+| **Ses ve Uyandırma** | Vosk Android `0.3.75` (çevrimdışı wake-word), Android `TextToSpeech` ve `SpeechRecognizer` |
+| **Sistem ve Görüş** | `AccessibilityService`, `MediaProjection`, `NotificationListenerService`, Shizuku `13.1.5`, Play Services Location `21.3.0` |
 
-### Çekirdek Bileşenler
+### Çekirdek Motor ve Tasarım Kararları
 
-1. **`UniversalAgentOrchestrator`:** Oturum yaşam döngüsünü, en fazla 25 adımlık ajan döngüsünü, sesli onay mekanizmasını, `LoopGuard` korumasını ve kilit ekranı kontrolünü yürütür.
-2. **`GeminiAgentBrain`:** Gemini Native (`inlineData` + `functionDeclarations`) ve OpenAI uyumlu (`/chat/completions` + `image_url` + `tools`) protokollerini tek sınıfta yönetir. Eski ekran verilerini otomatik budar ve geçmiş sınırı aşıldığında yetim araç yanıtı oluşmasını engeller.
-3. **`LoopGuard`:** Ekran özetlerini (`uiHash`) izler. Ajan aynı ekranda sıkıştığında önce alternatif kurtarma hamleleri dener, devam ederse devre kesiciyi tetikleyip kullanıcıya devreder.
-4. **`AgentToolRegistry` (42 Modüler Araç):**
-   - **Arayüz ve Navigasyon:** `read_screen_dom`, `capture_screen`, `launch_app`, `list_installed_apps`, `click_node`, `tap_coords`, `type_text`, `scroll_screen`, `press_key`, `wait`, `open_system_settings`
-   - **Arka Plan Sistem ve İletişim:** `get_device_context`, `read_notifications`, `clear_notifications`, `search_contacts`, `make_phone_call`, `send_sms`, `read_sms`, `read_calendar_events`, `add_calendar_event`, `set_alarm`, `set_timer`, `toggle_flashlight`, `control_volume_media`
-   - **Konum, Web ve Dosya İşlemleri:** `get_location`, `open_map_with_route`, `open_url`, `list_files`, `read_text_file`, `write_text_file`, `download_file`, `delete_file`, `move_file`, `open_file`, `get_storage_info`
-   - **Dinamik Hafıza ve Zamanlama:** `recall`, `remember`, `schedule_task`, `list_scheduled_tasks`, `cancel_scheduled_task`, `ask_user`, `finish_task`
-5. **Güvenlik ve Token Kontrolü:** Riskli işlemler (`make_phone_call`, `send_sms`, `write_text_file`, `delete_file`, `move_file`, `add_calendar_event`, `set_alarm`, `set_timer`, `toggle_flashlight`, `clear_notifications`) için kullanıcı onayı zorunlu tutulabilir. Günlük token limiti aşıldığında sistem yazılı ve sesli uyarı üretir.
+1. **`UniversalAgentOrchestrator`:** En fazla 25 adımlık otonom döngüyü, kilit ekranı ve Shizuku durum algılamasını, `Reply Language` / `Device System UI Language` ayrımını (farklı cihaz dilinde doğru arama yapabilme), aktif paket takibini (görev bitince açık uygulamayı kapatıp ana ekrana dönme teklifi dahil), `finish_task(succeeded, evidence)` doğrulama korumasını, `LoopGuard` kurtarmasını ve `AgentLogger` (`odkan_session_logs.json`) kalıcı günlük kaydını yönetir.
+2. **`GeminiAgentBrain` ve `AgentSession`:** Gemini Native (`functionDeclarations` + `inlineData`) ile OpenAI uyumlu (`/chat/completions` + `tools` + `image_url`) protokollerini tek oturum nesnesinde birleştirir. Eski ekran DOM çıktılarını ve eski ekran görüntülerini her yeni gözlemde budar, geçmiş 34 mesaj sınırını geçerken yetim `functionResponse` / `tool` bloğu kalmasını önler. Şema JSON önbelleklemesi ve sadeleştirilmiş araç seti sayesinde Tur #1 istek boyutu ~11–12 KB (~3.000 token) seviyesindedir.
+3. **`AiAccessibilityService` ve `DualLayerInputEngine`:**
+   - Android 9 (API 21–29) ve Android 11+ üzerinde aktif/odaklı pencereyi seçer; kamera gibi uygulamalardaki anlamsız `"NONE"` yer tutucu katmanlarını temizler, checkbox/switch öğelerinde `[on]` / `[off]` ve `stateDescription` durumunu çıkarır.
+   - Dinamik `RecyclerView` / `ListView` kapsayıcılarını `refreshContainerIfNeeded` ile tazeleyerek Android 9 önbellek körlüğünü önler; `captureSettledScreenDom` ile arama ve yükleme ekranlarının oturmasını bekler ve `TypeTextTool`'da yalnızca `[edit]` alanlara yazım kilidi (`isElementEditable`) uygular.
+   - `clickNode` başarısız olduğunda veya aynı ekranda (`uiHash`) aynı düğme ikinci kez tıklandığında otomatik olarak `dispatchGesture` (varsa Shizuku `cmd input` fallback'i) ile gerçek dokunuş uygular.
+   - Ekran görüntüsü gerektiğinde Android 11+ üzerinde `AccessibilityService.takeScreenshot`, Android 9–10 cihazlarda `MediaProjectionCapturer` kullanır.
+4. **`VoiceListenDialog` & `WakeWordService`:** Uygulama içi sesli komutlar sistemin harici penceresi yerine Odkan'ın seçili diline (`TR`/`EN`) uyumlu `VoiceListenDialog` üzerinden alınır; arka plan Vosk dinleyicisi ise donanım devir teslim koruması ve TTS hoparlör yankı filtresi (`isSpeaking`) ile çalışır.
+5. **`LoopGuard`:** Ekran `uiHash` geçmişini ve A-B-A-B / A-B-C salınımlarını izler. Takılma anında Shizuku gerektirmeyen kademeli kurtarma (`GLOBAL_ACTION_BACK`, dış dokunma, yalnızca 3. denemede Shizuku varsa yeniden başlatma) uygular ve güncel DOM'u hemen modele geri besler.
+6. **`AgentToolRegistry` (23 Evrensel Primitive):**
+   - **Ekran ve Başlatma (4):** `read_screen_dom`, `capture_screen`, `list_installed_apps` (çoklu virgüllü filtre + Launcher dışı sistem/ayar paketleri), `launch_app` (Launcher + Settings Activity fallback)
+   - **Dokunma ve Girdi (7):** `click_node`, `tap_coords`, `type_text`, `scroll_screen`, `press_key` (`BACK`, `HOME`, `ENTER`, `RECENTS`, `NOTIFICATIONS`, `QUICK_SETTINGS`, `POWER_DIALOG`), `wait_ms`, `touch_gesture` (`long_press`, `swipe`, `draw_path`, `pinch_zoom`)
+   - **Dinamik OS, Web ve Cihaz (6):** `send_intent` (herhangi bir Android Intent oluşturma), `query_content` (SMS, Rehber, Takvim gibi ContentProvider URI sorgulama), `exec_shell` (Shizuku kabuk komutları), `fetch_web` (arka plan HTTP/API ve arama), `get_device_context`, `get_location`
+   - **Bildirim, Hafıza ve Etkileşim (6):** `read_notifications`, `clear_notifications`, `recall`, `remember`, `ask_user`, `finish_task`
+7. **Güvenlik ve Kotadan Koruma:** Riskli araçlar (`exec_shell`, `clear_notifications`, `make_phone_call`, `send_sms`, `delete_file` ve `CALL` aksiyonlu `send_intent`) Ayarlar'daki onay politikasıyla korunabilir. Günlük token sayacı belirlenen limite ulaşınca sesli ve yazılı uyarı verir.
 
 ---
 
@@ -78,68 +97,61 @@ Odkan, Android `minSdk 28` (Android 9) ile `targetSdk 35` (Android 15) aralığ�
 
 ### 1. Derleme
 
-Projeyi Android Studio ile açabilir veya proje kök dizininde aşağıdaki komutla debug APK üretebilirsiniz:
+Projeyi Android Studio ile açın veya proje kök dizininde debug APK oluşturun:
 
 ```bash
 ./gradlew :app:assembleDebug
 ```
 
-Çıktı dosyası `app/build/outputs/apk/debug/app-debug.apk` konumunda oluşur.
+Çıktı dosyası `app/build/outputs/apk/debug/app-debug.apk` yolunda üretilir.
 
 ### 2. İzinlerin Verilmesi
 
-İlk kurulumdan sonra **Ayarlar** sekmesinden gerekli izinleri açın:
+Kurulum sonrası **Ayarlar** sekmesinden gerekli izinleri açın:
 
-1. **Erişilebilirlik Servisi (Zorunlu):** Ajanın ekranı okuyabilmesi ve dokunma/yazma yapabilmesi için Android Erişilebilirlik ayarlarından Odkan'ı etkinleştirin.
-2. **Bildirim Erişimi (İsteğe Bağlı):** Bildirimleri okuyup temizleyebilmesi için gereklidir.
-3. **Diğer Uygulamaların Üzerinde Gösterme (İsteğe Bağlı):** Yüzen mikrofon balonunu ve canlı durum göstergesini kullanmak için açın.
-4. **Çalışma Zamanı İzinleri:** Mikrofon, konum, rehber, arama, SMS ve takvim izinlerini başlangıçta onaylayın.
+1. **Erişilebilirlik Servisi (Zorunlu):** Ekran DOM'unu okumak ve dokunma/kaydırma/yazma yapabilmek için etkinleştirin.
+2. **Bildirim Erişimi (İsteğe Bağlı):** Arka planda bildirimleri okuyup yönetmek için gereklidir.
+3. **Diğer Uygulamaların Üzerinde Gösterme (İsteğe Bağlı):** Yüzen mikrofon/beyin balonunu gösterir.
+4. **Çalışma Zamanı İzinleri:** Mikrofon, konum, rehber, arama, SMS ve takvim izinlerini onaylayın.
 
 ### 3. Yapay Zeka Sağlayıcısı Tanımlama
 
-**Ayarlar > Yapay Zeka Sağlayıcıları** bölümünden en az bir profil ekleyin:
+**Ayarlar > Yapay Zeka Sağlayıcıları** altından profil ekleyin:
 
-- **Ücretsiz Başlangıç (Önerilen):** Google Gemini (ör. Flash / Flash-Lite) veya NVIDIA NIM ücretsiz API anahtarlarınızı ekleyin. Listeden modelinizi seçip kaydedin. Ekran görüntüsü analizi için görsel destekli (vision) modeller tercih edilmelidir.
-- **Diğer Sağlayıcılar ve Yerel Sunucu:** OpenAI, OpenRouter ya da yerel ağınızdaki Ollama / LM Studio (`Kendi Sunucum / Local`, ör. `http://192.168.1.50:11434/v1`) profillerini tanımlayın.
-- **Yedekli Sıralama (Failover):** Birden fazla ücretsiz veya ücretli profil ekleyip sıralayabilirsiniz. İlk sıradaki profil kotaya takıldığında ajan alt sıradaki çalışan profile otomatik geçer.
+- **Ücretsiz Başlangıç:** **Google Gemini** (ör. `gemini-flash-lite-latest` veya `gemini-2.5-flash`) ya da **NVIDIA NIM** API anahtarınızı ekleyin. Anahtara bağlı model listesi otomatik çekilir.
+- **Diğer Sağlayıcılar ve Yerel Sunucu:** OpenAI, OpenRouter veya yerel ağınızdaki Ollama / LM Studio sunucusunu (`http://192.168.1.50:11434/v1` gibi) tanımlayın.
+- **Failover Sıralaması:** Profilleri yukarı-aşağı sıralayabilirsiniz. Üstteki profil 429 kotasına takıldığında oturum kesilmeden sıradaki profile devreder.
 
-### 4. Çalışma Modları
+### 4. Çalışma Modları, Ses ve Kişiselleştirme
 
-- **Canlı Ekran (Primary Display):** Ekstra yetki veya root gerektirmeden tüm Android cihazlarda doğrudan aktif ekran üzerinde çalışır.
-- **Arka Planda Gizli (Virtual Display):** Shizuku yetkisi aktif olduğunda (Android 11+ cihazlarda Wireless Debugging ile rootsuz çalışır) hedef uygulamaları gizli bir sanal ekranda çalıştırır.
+- **Canlı Ekran (Primary Display):** Root veya Shizuku olmadan tüm Android 9+ cihazlarda doğrudan aktif ekranda çalışır.
+- **Arka Planda Gizli (Virtual Display):** Shizuku aktifse (Android 11+ cihazlarda Wireless Debugging ile rootsuz açılır) hedef uygulamayı izole bir sanal ekranda çalıştırır.
+- **Ses ve Uyandırma:** Ayarlar'dan ilgili dilin (~40 MB) çevrimdışı Vosk modelini bir kez indirin, çağrı ismini belirleyin.
+- **Adımları Seslendir / İsteği Onaylat:**
+  - *Adımları Seslendir* kapalıysa ara adımlar yerine yalnızca sorular ve görev sonucu seslendirilir.
+  - *İsteği Onaylat* kapalıysa söylediğiniz komut tekrar sorulmadan doğrudan çalıştırılır.
+- **Etkinlikler ve Yedekleme:** Etkinlikler sekmesinden her turdaki token tüketimini, gönderilen DOM ağaçlarını ve hataları kopyalayıp dosya olarak paylaşabilir; Ayarlar'dan tüm profilleri `odkan_backup.json` ile dışa/içe aktarabilirsiniz.
 
-### 5. Sesli Uyandırma ve Kontrol
+---
 
-1. **Ayarlar > Ses ve Uyandırma** altından kullanmak istediğiniz dilin (~40 MB) çevrimdışı Vosk modelini bir kez indirin.
-2. Çağrı kelimesini (varsayılan `odkan`) ve karşılama yanıtını düzenleyin.
-3. Çağrı kelimesini söylediğinizde Odkan sizi karşılar ve komutu dinlemeye geçer.
-4. İşlem devam ederken **"dur"**, **"iptal"** veya **"stop"** diyerek akışı hemen kesebilirsiniz.
-5. Cihazın varsayılan asistan uygulaması olarak Odkan'ı seçerseniz sistem asistanı kısayolundan da doğrudan başlatabilirsiniz.
+## Beta Durumu ve Katkı Çağrısı
 
-### 6. Token Limiti ve Ayar Yedekleme
+Odkan şu anda **erken Beta** (`v0.1.0`) aşamasındadır. Android üreticilerinin arayüz ve erişilebilirlik davranışları cihazdan cihaza farklılık gösterdiği için farklı telefonlarda yapılan testler projenin sağlamlaşmasını doğrudan hızlandırır.
 
-- Ayarlar ekranındaki **Token Kullanımı ve Limit** kartından günlük/aylık harcanan token miktarını görebilir, günlük üst sınır koyabilirsiniz.
-- **Ayarları Yedekle** ile tüm profillerinizi, API anahtarlarınızı ve ses tercihlerinizi `odkan_backup.json` olarak dışa aktarabilir, yeni kurulumda tek tuşla geri yükleyebilirsiniz.
+Katkı sağlayabileceğiniz alanlar:
+- Farklı marka ve Android sürümlerinde karşılaşılan hataları **Etkinlikler** ekranından alınan loglarla birlikte **Issue** olarak paylaşmak,
+- Görsel ekran analizi, çoklu adım planlama veya erişilebilirlik iyileştirmeleri için **Pull Request** göndermek,
+- Yeni yerel/açık LLM profilleri üzerinde hız ve token testleri yapmak.
 
-### Deneyebileceğiniz Çok Adımlı Örnek Komutlar
+### Deneyebileceğiniz Örnek Komutlar
 
-**Ağ, Sistem ve Derin Ayar Operasyonları:**
+- *"Pil göstergesinin yanında yüzdesi de yazsın."*
 - *"ofis_54 Wi-Fi ağına a1b2c3d5! şifresi ile bağlan."*
-- *"Telefonumun adını 'Galaxy Note 8' olarak değiştir, sonra ana ekrana dön."*
-- *"Durum çubuğundaki pil simgesinin yanında pil yüzdesini göster."*
-- *"Bluetooth'u aç, bildirim sesini yüzde 30'a indir, medyayı tamamen sustur ve el fenerini yak."*
-
-**Uygulama İçi Otonom Görevler:**
-- *"Getir'i aç, karşına reklam çıkarsa kapat, tam buğday ekmek ara ve sepete at; ödeme aşamasında benden onay bekle."*
-- *"Spotify'ı aç, çalışma listemi başlat ve sesi yarıya ayarla."*
-- *"Chrome'da döviz kurlarını açıp güncel dolar kurunu bana sesli oku."*
-
-**Konum, İletişim ve Arka Plan Asistanlığı:**
-- *"Şu anki konumumu al, en yakın nöbetçi eczaneyi bul ve yürüyüş rotası başlat."*
-- *"Okunmamış tüm bildirimleri özetle, kampanya ve reklam olanları tek tek temizle."*
-- *"Rehberimden Ahmet Yılmaz'ı bul, 'Toplantıyı 15 dakika erteledim' diye SMS at ve yarına saat 10:00 için takvime toplantı ekle."*
-- *"Yarın sabah 08:00 için alarm kur; ayrıca her sabah saat 09:00'da bugünkü takvim etkinliklerimi okumak için zamanlanmış görev oluştur."*
-- *"Bugün konuşulanları özetleyip `toplanti_notu.txt` dosyasına kaydet ve dosyayı aç."*
+- *"Android Auto'dan ana birim sunucusunu başlat."*
+- *"İstanbul Avrupa Yakası'nda bugünkü ortalama benzin litre fiyatı ne kadar?"*
+- *"Telefonumun ekran parlaklığını biraz kıs, Bluetooth'u aç ve bildirim sesini yüzde 50'ye getir."*
+- *"Okunmamış tüm bildirimleri özetle, reklam olanları temizle."*
+- *"Rehberden Ahmet'i bul, yolda olduğumu yazan bir SMS gönder ve yarın saat 10:00'a alarm kur."*
 
 ---
 
@@ -147,77 +159,94 @@ Projeyi Android Studio ile açabilir veya proje kök dizininde aşağıdaki komu
 
 # Odkan — Autonomous AI Agent That Operates Your Android Device (Beta)
 
-> **Status:** Active early Beta. Real-device testing, bug reports, and pull requests are welcome.
+> **Status:** Early Beta under active development. Real-device testing, issue reports, and pull requests are welcome.
 
-For years, mobile voice assistants have been stuck doing the basics: setting timers, reading the weather, and replying "I can't do that" whenever a task spans across apps. Meanwhile, desktop tools like **Cline**, **Google Antigravity**, and **OpenAI Skydive** started seeing screens, reasoning through steps, and finishing complex work end-to-end.
+Mobile voice assistants have stayed in the same narrow lane for years: set a timer, read the weather, and say "I can't do that" as soon as a task crosses app boundaries. Meanwhile, desktop agents like **Cline**, **Google Antigravity**, and **OpenAI Skydive** read live screens, decide what tools to invoke, and finish multi-step jobs on their own.
 
-**Odkan** brings that autonomous agent loop natively to Android.
+**Odkan** brings that autonomous agent loop directly into Android.
 
-Odkan is not another chat wrapper. You state the goal, and the agent figures out how to get there. It decides which app to open, which menu to dig into, how to dismiss an interstitial ad, and whether the job is actually done. When a screen requires touch input, it taps, scrolls, and types. When a task can be handled silently without opening an app, it calls Android system tools directly in the background.
+Odkan is not a chat wrapper. You state a goal and the agent works out the path. A desktop agent does not ship with 1,000 hardcoded macros for every website or terminal task — it gets shell, network, and UI primitives and reasons from there. Odkan follows the same design: instead of bloating prompts with 50 brittle single-purpose wrappers, it exposes core Android OS primitives to the LLM. It constructs dynamic Intents, queries system ContentProviders, fetches live web/API data silently in the background, or drives the live touchscreen when UI interaction is needed.
 
-You do not need an expensive API bill to run it either. All beta testing was conducted on the **free tiers of Google Gemini and NVIDIA NIM**. Even with lightweight free models, Odkan navigates system settings, handles multi-step app flows, and responds fast enough for daily use.
+You do not need an expensive API budget to run it. Beta testing runs on the **free tiers of Google Gemini and NVIDIA NIM**. Lightweight free models handle deep system settings, live browser lookups, and multi-app UI flows quickly enough for everyday use.
+
+---
+
+## Live Demos
+
+> Watch the synced screen recordings attached to this repository (`Odkan_Demo_TR_Synced.mp4` and `Odkan_Demo_Synced.mp4`).
+
+### 1. Seamless Auto-Failover Across Free-Tier Gemini Accounts (00:56)
+- **Voice Goal:** *"Show the battery percentage next to the battery icon"* (free-tier Gemini profiles)
+- **Highlight:** At `00:23`, when the primary free Gemini account stops responding, Odkan preserves session context, automatically fails over to **`Google Gemini 2`**, flips the target switch on the first search attempt, and returns home hands-free.
+
+### 2. Cross-Language Control: English Voice Command on a Turkish Android Device (01:57)
+- **Voice Goal:** *"Start the head unit server in Android Auto"* (English voice command on a **Turkish-locale** Samsung Galaxy Note 8)
+- **Highlight:** With zero hardcoded coordinates or scripts, Odkan navigates Settings → *App Info* → *In-app notification settings*, opens the developer menu, enables **Start head unit server**, and confirms returning home.
+
+### Screenshots
+
+| Assistant Panel (`Beta V0.1.1`) | Settings & Language Control |
+| :---: | :---: |
+| <img src="docs/images/Screenshot_0.png" width="260" alt="Odkan Assistant Panel" /> | <img src="docs/images/Screenshot_1.png" width="260" alt="Odkan Settings" /> |
 
 ---
 
 ## What Odkan Can Do
 
-When you issue a command, Odkan combines UI automation with background system access:
+For every request, Odkan chooses the cleanest execution path:
 
-- **Navigates Deep System Settings:** Opens Settings, walks through device menus, connects to a Wi-Fi network with a password, renames your phone, toggles battery percentage in the status bar, and adjusts radios or audio streams.
-- **Reads the Screen and Sees It Visually:** Inspects the compact Accessibility tree first to keep token usage low. When custom UI elements, maps, or full-screen splash ads hide their close buttons, it captures the screen and passes the image to a Vision-capable model to locate exact tap coordinates.
-- **Runs Background Tasks Even While Locked:** Summarizes unread notifications, clears promotional alerts, looks up contacts, reads and sends SMS messages, manages calendar events, sets alarms or timers, and controls individual volume channels without launching a single app window.
-- **Free-Tier Friendly with Automatic Failover:** Configure profiles for Google Gemini, NVIDIA NIM, OpenAI, OpenRouter, or your own local Ollama / LM Studio server. If your primary free endpoint hits a rate limit or stops responding, Odkan switches to the next working backup profile mid-session without dropping your task.
-- **Hidden Background Execution (Virtual Display):** On devices with Shizuku enabled, Odkan can launch and drive apps inside an isolated virtual display and mute their audio while you continue using your phone normally.
-- **Offline Wake-Word and Hands-Free Control:** Uses Vosk to listen offline for your custom wake phrase (`odkan` or any name you pick). It speaks short progress updates aloud, asks before risky actions if enabled, and stops the moment you say "stop" or "cancel".
-- **Zero-Bloat Dynamic Memory (`recall` / `remember`):** Instead of stuffing long memory logs into every prompt, Odkan keeps learned preferences and past app quirks in a local Room database and queries only what matters for the current goal.
-
----
-
-## How It Compares to Similar Tools
-
-- **Cline / Antigravity** live inside your code editor and developer workspace; **Odkan** lives inside Android itself.
-- **Skydive** watches your desktop screen and drives mouse and keyboard input; **Odkan** brings that same observe-reason-act loop to touchscreens, notifications, and Android system APIs.
-- There are no brittle coordinate scripts or hardcoded macros. The agent reads live UI trees across Samsung One UI, Xiaomi HyperOS, and stock Android and adapts on the fly.
+1. **Direct Knowledge Without Launching Anything:** General questions that require no live external data or device changes ("How is gasoline refined?") finish on Turn 1 via `finish_task` without opening a single app.
+2. **Silent Background Web & API Queries:** When you ask for live facts ("What is today's fuel price in Istanbul?") without asking to view a page on screen, Odkan calls `fetch_web` in the background and reads out the answer without opening Chrome.
+3. **Full OS & Touch Automation When Needed:**
+   - **Deep System Settings:** Connects to Wi-Fi with a password, toggles Bluetooth or individual audio streams, enables status-bar battery percentage, updates lock-screen owner text, or navigates developer menus inside Android Auto to start the head unit server.
+   - **Dual Screen Perception (DOM + Vision):** Reads the pruned Accessibility UI tree first to save tokens. For custom views, camera controls, or splash ads with unlabeled buttons, it captures the screen and lets a Vision model pinpoint exact coordinates.
+   - **Finds Non-Launcher System Apps:** Discovers hidden settings-only system packages (such as `com.google.android.projection.gearhead` for Android Auto) even when they have no home-screen launcher icon.
+   - **Never Invents Missing User Intent:** If required text, targets, or choices are unspecified, Odkan stops and asks via `ask_user` instead of guessing placeholder values.
+   - **Offline Wake-Word & Live Status Bubble:** Listens offline via Vosk for your custom wake phrase. The floating microphone icon shakes with voice amplitude only while you are actually speaking, switches to a pulsing brain icon while the AI is reasoning or acting, renders a live waveform during TTS playback, and aborts immediately when you say "stop" or "cancel".
+   - **Automatic Provider Failover:** Configure Google Gemini, NVIDIA NIM, OpenAI, OpenRouter, or a self-hosted Ollama / LM Studio endpoint in priority order. When a free-tier profile hits a 429 rate limit, Odkan switches seamlessly to the next active backup mid-session.
 
 ---
 
-## Beta Status and Contributing
+## How It Differs from Similar Tools
 
-Odkan is currently in **early Beta** under active development. Beta runs on **NVIDIA NIM and Google Gemini free models** already deliver solid speed and accuracy, yet Android vendors vary widely in how they expose Accessibility trees and system menus. Real-world testing across different phones is the fastest way to harden it.
-
-Ways you can help:
-- Test Odkan on your device (Samsung, Xiaomi, Pixel, Oppo, OnePlus, etc.) and open an **Issue** when an app flow or OS dialog trips it up.
-- Add new modular capabilities by implementing the `AgentTool` interface.
-- Submit **Pull Requests** improving multi-step planning, visual coordinate grounding, or local LLM compatibility.
+- **Cline / Google Antigravity** operate inside your developer workspace; **Odkan** operates natively inside Android.
+- **OpenAI Skydive** observes desktop windows and sends mouse/keyboard events; **Odkan** brings that same observe-reason-act loop to mobile touchscreens, Android Intents, notifications, and system providers.
+- No fragile coordinate macros. It reads live UI trees across Samsung One UI, Xiaomi HyperOS, and stock Android, and automatically falls back from Accessibility `ACTION_CLICK` to hardware-level `dispatchGesture` coordinate taps whenever a custom view ignores accessibility clicks.
 
 ---
 
 ## Technical Architecture
 
-Built in pure Kotlin and Jetpack Compose for Android `minSdk 28` (Android 9) through `targetSdk 35` (Android 15).
+Written in pure Kotlin and Jetpack Compose for `minSdk 28` (Android 9) through `targetSdk 35` (Android 15).
 
 ### Tech Stack
 
 | Layer | Technologies & Versions |
 | :--- | :--- |
 | **Language & Build** | Kotlin `2.0.21`, AGP `8.7.2`, JVM Target `17`, KSP `2.0.21-1.0.28` |
-| **UI** | Jetpack Compose (BOM `2024.10.01`), Material 3, live EN/TR language switching |
+| **UI & Overlay** | Jetpack Compose (BOM `2024.10.01`), Material 3 (`material-icons-extended`), `WindowManager` |
 | **Persistence** | Room `2.6.1` (`UserMemoryEntity`, `ScheduledTaskEntity`, `AudioJournalEntity`) |
-| **Scheduling & Async** | WorkManager `2.9.0` (`CoroutineWorker`), Kotlin Coroutines `1.9.0` |
+| **Scheduling & Async** | WorkManager `2.9.0` (`CoroutineWorker`), Kotlin Coroutines `1.9.0`, Serialization `1.7.3` |
 | **Voice Pipeline** | Vosk Android `0.3.75` (offline wake-word), Android `TextToSpeech` & `SpeechRecognizer` |
-| **Device & Privilege Layer** | `AccessibilityService`, `NotificationListenerService`, Shizuku API `13.1.5`, Play Services Location `21.3.0` |
+| **OS & Vision Layer** | `AccessibilityService`, `MediaProjection`, `NotificationListenerService`, Shizuku `13.1.5`, Play Services Location `21.3.0` |
 
-### Core Components
+### Core Engine Design
 
-1. **`UniversalAgentOrchestrator`:** Manages the 25-step reasoning-action loop, voice confirmation flow, lock-screen detection, and `LoopGuard` recovery hooks.
-2. **`GeminiAgentBrain`:** Unified multi-protocol LLM client supporting Gemini Native (`inlineData` + `functionDeclarations`) and OpenAI-compatible (`/chat/completions` + `image_url` + `tools`) APIs inside a single `AgentSession`. Automatically prunes stale screen observations and preserves valid tool-call boundaries when trimming long histories.
-3. **`LoopGuard`:** Tracks screen state hashes (`uiHash`) across turns. When the agent gets stuck repeating actions on the same screen, it attempts automated recovery steps before tripping the circuit breaker and asking the user.
-4. **`AgentToolRegistry` (42 Modular Tools):**
-   - **UI & Navigation:** `read_screen_dom`, `capture_screen`, `launch_app`, `list_installed_apps`, `click_node`, `tap_coords`, `type_text`, `scroll_screen`, `press_key`, `wait`, `open_system_settings`
-   - **Background System & Comms:** `get_device_context`, `read_notifications`, `clear_notifications`, `search_contacts`, `make_phone_call`, `send_sms`, `read_sms`, `read_calendar_events`, `add_calendar_event`, `set_alarm`, `set_timer`, `toggle_flashlight`, `control_volume_media`
-   - **Location, Web & Files:** `get_location`, `open_map_with_route`, `open_url`, `list_files`, `read_text_file`, `write_text_file`, `download_file`, `delete_file`, `move_file`, `open_file`, `get_storage_info`
-   - **Dynamic Memory & Scheduling:** `recall`, `remember`, `schedule_task`, `list_scheduled_tasks`, `cancel_scheduled_task`, `ask_user`, `finish_task`
-5. **Safety & Token Guardrails:** Sensitive tools (`make_phone_call`, `send_sms`, `write_text_file`, `delete_file`, `move_file`, `add_calendar_event`, `set_alarm`, `set_timer`, `toggle_flashlight`, `clear_notifications`) support explicit user confirmation. Daily and monthly token counters trigger voice and log warnings when a configured daily limit is reached.
+1. **`UniversalAgentOrchestrator`:** Runs the 25-step agent loop, lock-screen and Shizuku capability detection, `Reply Language` vs. `Device System UI Language` separation (cross-language menu search), active foreground package tracking (prompting to close the opened app and return home after completion), `finish_task(succeeded, evidence)` verification guard, `LoopGuard` recovery, and persistent session logging (`odkan_session_logs.json`).
+2. **`GeminiAgentBrain` & `AgentSession`:** Unified multi-protocol client handling Gemini Native (`functionDeclarations` + `inlineData`) and OpenAI-compatible (`/chat/completions` + `tools` + `image_url`) sessions. Prunes stale DOM trees and screenshots on every new observation while enforcing a 34-message history cap without leaving orphaned tool responses. Cached tool schemas and the 23-primitive design bring Turn 1 payloads down to ~11–12 KB (~3,000 tokens).
+3. **`AiAccessibilityService` & `DualLayerInputEngine`:**
+   - Selects focused/active windows reliably on Android 9 through Android 15, strips placeholder `"NONE"` nodes in camera/system layouts, exposes `[on]`/`[off]` toggle states and `stateDescription`.
+   - Refreshes dynamic `RecyclerView` / `ListView` containers (`refreshContainerIfNeeded`) to prevent Android 9 `AccessibilityCache` blind spots, waits via `captureSettledScreenDom` for async search results and loading bars to settle, and enforces `[edit]` validation (`isElementEditable`) in `TypeTextTool`.
+   - Tracks unchanged `(elementId, uiHash)` pairs so a repeated click automatically upgrades to a real coordinate gesture tap (`dispatchGesture` / Shizuku `cmd input` fallback).
+   - Uses `AccessibilityService.takeScreenshot` on Android 11+ and `MediaProjectionCapturer` on Android 9–10.
+4. **`VoiceListenDialog` & `WakeWordService`:** In-app voice commands use Odkan's own localized `VoiceListenDialog` instead of external system popups, while `WakeWordService` includes hardware mic handoff cooldowns and a TTS speaker echo guard (`isSpeaking`).
+5. **`LoopGuard`:** Detects static stalls and A-B-A-B / A-B-C UI oscillations. Runs non-Shizuku staged recovery (`GLOBAL_ACTION_BACK`, outside tap, optional Shizuku force-restart on attempt 3) and immediately refreshes the post-recovery `screen_dom` sent to the LLM.
+6. **`AgentToolRegistry` (23 Universal Primitives):**
+   - **Screen & Launch (4):** `read_screen_dom`, `capture_screen`, `list_installed_apps` (comma-separated multi-keyword filter + non-launcher system/settings package discovery), `launch_app`
+   - **Touch & Input (7):** `click_node`, `tap_coords`, `type_text`, `scroll_screen`, `press_key` (`BACK`, `HOME`, `ENTER`, `RECENTS`, `NOTIFICATIONS`, `QUICK_SETTINGS`, `POWER_DIALOG`), `wait_ms`, `touch_gesture` (`long_press`, `swipe`, `draw_path`, `pinch_zoom`)
+   - **Dynamic OS, Web & Device (6):** `send_intent`, `query_content`, `exec_shell`, `fetch_web`, `get_device_context`, `get_location`
+   - **Notifications, Memory & Interaction (6):** `read_notifications`, `clear_notifications`, `recall`, `remember`, `ask_user`, `finish_task`
+7. **Guardrails & Token Tracking:** High-impact actions (`exec_shell`, `clear_notifications`, `make_phone_call`, `send_sms`, `delete_file`, and `CALL` intents) support explicit user confirmation. Daily/monthly counters warn before hitting configured limits.
 
 ---
 
@@ -225,65 +254,55 @@ Built in pure Kotlin and Jetpack Compose for Android `minSdk 28` (Android 9) thr
 
 ### 1. Build
 
-Open the project in Android Studio or build the debug APK from the repository root:
+Open in Android Studio or build a debug APK from the repository root:
 
 ```bash
 ./gradlew :app:assembleDebug
 ```
 
-The APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
+Output path: `app/build/outputs/apk/debug/app-debug.apk`.
 
-### 2. Grant Permissions
+### 2. Permissions
 
-After installing, open the **Settings** tab inside Odkan and enable:
+Open **Settings** inside Odkan after install and enable:
 
-1. **Accessibility Service (Required):** Required so the agent can read screen layouts and perform taps, scrolls, and text entry.
-2. **Notification Access (Optional):** Enables reading and dismissing notifications in the background.
-3. **Display Over Other Apps (Optional):** Needed for the floating microphone bubble and status overlay.
-4. **Runtime Permissions:** Approve microphone, location, contacts, phone, SMS, and calendar access on first launch.
+1. **Accessibility Service (Required):** Enables screen reading and UI/gesture execution.
+2. **Notification Access (Optional):** Allows reading and dismissing notifications in the background.
+3. **Display Over Other Apps (Optional):** Enables the floating voice/status bubble.
+4. **Runtime Permissions:** Grant microphone, location, contacts, phone, SMS, and calendar access.
 
-### 3. Configure AI Providers
+### 3. AI Provider Setup
 
-Open **Settings > AI Providers** and add at least one profile:
+Under **Settings > AI Providers**, add one or more profiles:
 
-- **Free Quick Start (Recommended):** Select **Google Gemini** (e.g. Flash or Flash-Lite) or **NVIDIA NIM**, paste your free API key, pick a model from the discovered list, and save. Choose a Vision-capable model if you want screenshot inspection.
-- **Other Cloud or Local Servers:** Add **OpenAI**, **OpenRouter**, or select **Local / Custom Server** for Ollama or LM Studio (e.g. `http://192.168.1.50:11434/v1`).
-- **Ordered Failover:** Add multiple profiles and arrange their order. The top profile acts as master; if it fails or hits rate limits, Odkan automatically falls back down the list.
+- **Free Quick Start:** Choose **Google Gemini** (e.g. `gemini-flash-lite-latest` or `gemini-2.5-flash`) or **NVIDIA NIM**, enter your key, and pick a discovered model.
+- **Other Cloud or Local Servers:** Configure OpenAI, OpenRouter, or a local Ollama / LM Studio server (`http://192.168.1.50:11434/v1`).
+- **Ordered Failover:** Reorder enabled profiles anytime; rate-limit errors trigger seamless failover down the list.
 
-### 4. Execution Modes
+### 4. Execution Modes, Voice & Customization
 
-- **Primary Display:** Runs directly on your active screen on any Android phone without root or extra setup.
-- **Virtual Display (Background):** When Shizuku is running (possible without root via Wireless Debugging on Android 11+), runs target apps inside a hidden virtual display.
+- **Primary Display:** Runs on your active screen across Android 9+ devices without root or Shizuku.
+- **Virtual Display:** Runs target apps inside an isolated virtual display when Shizuku is active (rootless via Wireless Debugging on Android 11+).
+- **Offline Wake-Word:** Download the ~40 MB Vosk model for your language once in Settings and customize the wake phrase.
+- **Speak Step Updates / Confirm Request:** Toggle step-by-step narration or pre-execution confirmation anytime.
+- **Activity Logs & Backup:** Copy or share full session logs (including DOM snapshots and token counts) from the Activities tab, and export/import all profiles and voice preferences via `odkan_backup.json`.
 
-### 5. Voice Wake-Word and Controls
+---
 
-1. Under **Settings > Voice & Wake-Word**, download the ~40 MB offline Vosk model for your preferred language once.
-2. Set your wake phrase (default `odkan`) and custom greeting response.
-3. Speak the wake phrase to wake Odkan and give your instruction hands-free.
-4. Say **"stop"** or **"cancel"** at any time during execution to abort immediately.
-5. Optionally set Odkan as your device's default digital assistant app to launch it from system gestures or buttons.
+## Beta Status and Contributing
 
-### 6. Token Limits and Backup
+Odkan is in **early Beta** (`v0.1.0`). Vendor skins vary widely in how they expose Accessibility trees, so real-device reports are the fastest way to harden it across phones.
 
-- Track daily and monthly usage under **Token Usage & Limit**, and set a daily cap to receive warnings before exceeding your quota.
-- Export all provider profiles, API keys, and voice preferences to `odkan_backup.json` and restore them anytime on a fresh install.
+Contributions welcome:
+- Test on your device and open an **Issue** with exported logs from the Activities tab when something behaves unexpectedly.
+- Submit **Pull Requests** improving multi-step planning, gesture/DOM edge cases, or local LLM support.
 
-### Multi-Step Prompts to Try
+### Example Prompts to Try
 
-**Network, System & Deep Settings:**
-- *"Connect to the 'ofis_54' Wi-Fi network using the password 'a1b2c3d5!'."*
-- *"Rename my phone to 'Galaxy Note 8', then return to the home screen."*
-- *"Turn on battery percentage next to the battery icon in the status bar."*
-- *"Enable Bluetooth, set notification volume to 30%, mute media, and turn on the flashlight."*
-
-**Autonomous In-App Tasks:**
-- *"Open my grocery delivery app, dismiss any popup ad, search for whole wheat bread, add it to the cart, and wait for my approval at checkout."*
-- *"Open Spotify, start my focus playlist, and set media volume to 50%."*
-- *"Open exchange rates in Chrome and read today's USD rate aloud."*
-
-**Location, Messaging & Background Assistance:**
-- *"Get my current location, find the nearest open pharmacy, and start walking directions."*
-- *"Summarize all my unread notifications and dismiss every promotional alert."*
-- *"Find John Doe in my contacts, send an SMS saying 'Meeting pushed back 15 minutes', and add a calendar event for tomorrow at 10:00."*
-- *"Set an alarm for 08:00 tomorrow, and schedule a recurring task at 09:00 every day to read my calendar events."*
-- *"Summarize today's notes into `meeting_notes.txt` and open the file."*
+- *"Show battery percentage next to the battery icon in the status bar."*
+- *"Connect to the 'ofis_54' Wi-Fi network using password 'a1b2c3d5!'."*
+- *"Start the Android Auto head unit server."*
+- *"What is today's fuel price in Istanbul European side?"*
+- *"Lower screen brightness slightly, turn on Bluetooth, and set notification volume to 50%."*
+- *"Summarize all unread notifications and clear the promotional ones."*
+- *"Find John in my contacts, send an SMS saying I am on my way, and set an alarm for 10:00 tomorrow."*

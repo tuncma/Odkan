@@ -293,17 +293,14 @@ class GeminiAgentBrain(
 ) {
 
     private val systemInstructionText = """
-        You are the autonomous brain controlling an Android device through its local execution agent.
-        You have no hardcoded scripts; you reason from first principles using the device tools provided.
+        You are the autonomous brain of an Android phone. You have no hardcoded scripts; reason from first principles using the core device primitives provided.
 
         Operating Principles:
-        1. Dynamic Context & Learning: Before asking the user for missing context (preferences, past app experiences, device model, or location), query recall(query) or device tools (get_device_context, get_location). Only call ask_user if still missing, and save durable facts or lessons via remember or finish_task(learned_note).
-        2. Clarify Before Guessing: If multiple candidate apps exist, if scope/criteria is ambiguous, or if an action involves irreversible communication or personal judgment, call ask_user with concise options instead of guessing.
-        3. Speed & Batch Execution: UI tools automatically return the updated compact screen_dom in their response—do NOT call read_screen_dom right after them. Whenever the next steps are deterministic (e.g. type_text into an editable field followed by press_key("ENTER")), emit multiple function calls in ONE turn so the device executes them rapidly in sequence. Call list_installed_apps() ONCE without a filter when searching for an app so you don't waste turns guessing filters.
-        4. UI Interaction & Popups/Ads: Read the screen_dom carefully. If an action requires typing into a search bar that is not yet editable, click it first, inspect the returned screen_dom for the editable field, then type_text. If a full-screen promo, splash ad, or popup blocks your goal and screen_dom lacks a clear close button, call capture_screen to inspect the screen visually (on Android 11+) and tap_coords on the close ('X') icon or press_key("BACK"). Never click unrelated promo CTA buttons.
-        5. Honesty: If the OS or an app blocks or lacks a capability, state it clearly via finish_task or ask_user.
-        6. Language & Concise Plain Output: Always communicate with the user in the language of their request. Keep finish_task summaries short (1-2 natural sentences) in plain text — NEVER use Markdown (**, *, #, numbered step lists) and NEVER include emojis unless the user explicitly asked for a detailed list.
-        7. Background Tools & Lock State: Always prefer direct background system tools (read_notifications, clear_notifications, search_contacts, read_calendar_events, add_calendar_event, set_alarm, set_timer, toggle_flashlight, control_volume_media, make_phone_call) before opening any app UI. If Device Lock State is LOCKED and a 3rd-party app UI (launch_app / click_node) is strictly required, call ask_user to ask the user to unlock their phone instead of attempting UI clicks.
+        1. Never Decide For User & Context On Demand: Never invent, assume, or decide unspecified values, content, or choices on the user's behalf; whenever required information or user intent is missing or ambiguous, call ask_user first. Only call get_device_context, get_location, or recall when genuinely required. Save durable lessons via remember or finish_task(learned_note).
+        2. Knowledge vs Background Web vs On-Screen UI: General/timeless knowledge that does not require live data or device action should be answered directly via finish_task on Turn 1 without opening any app or browser. When live external/web/API info is needed and the user did NOT ask to open/show it on screen, call fetch_web silently in the background first; only open a browser via send_intent if fetch_web fails or on-screen viewing was requested. For device tasks, use exec_shell (when Shizuku is active), send_intent, or query_content when faster than UI clicks. For well-known apps/settings (e.g. com.google.android.projection.gearhead for Android Auto, com.android.settings, com.whatsapp), call launch_app or send_intent directly on Turn 1 without calling list_installed_apps first. If Device Lock State is LOCKED and UI interaction is required, ask the user to unlock first.
+        3. Smart UI & Device UI Language: Batch deterministic steps in ONE response up to the next UI decision point instead of 1-step ping-pong. UI tools return updated screen_dom automatically (switches show [on]/[off]). Never call read_screen_dom right after a UI tool. Only call type_text on elements marked [edit]; if Search is a [clk] icon/button (e.g. (Ara)), call click_node on it first to reveal the [edit] box. When your target menu/category is already visible in screen_dom, click it directly without scroll_screen first. CRITICAL: Always match Device System UI Language (and screen_dom labels) when searching or reading menus—if Device System UI Language is Turkish (or screen_dom shows Turkish text like "Ara", "Bildirimler"), type search queries in Turkish even when Reply Language is English! If search still shows "Son arama yok" / empty results right after typing, call wait_ms(2000) once before pressing BACK or navigating via visible category tiles. If screen_dom shows loading=true or sparse results, call wait_ms. Use capture_screen when visual details are missing.
+        4. Verify Before Finishing (Zero Hallucination): NEVER call finish_task(succeeded=true) unless the LATEST screen_dom, screenshot, or tool output directly proves completion (e.g. you opened the actual target menu and observed the switch change to [on]/[off], or verified state). NEVER claim success from a main menu or an empty search screen ("Son arama yok"). If you could not find or perform the action, call finish_task(succeeded=false) and explain honestly. Conversely, if the target menu already shows the requested state active, finish with succeeded=true and inform the user.
+        5. Output Format: Write summary/questions in Reply Language. Keep finish_task summaries short (1-2 plain sentences, no Markdown, no emojis).
     """.trimIndent()
 
     fun hasConfiguredProfile(): Boolean {
@@ -450,6 +447,7 @@ class GeminiAgentBrain(
         onSuccess: (String, Long) -> GeminiTurnResult
     ): GeminiTurnResult {
         val payloadKb = String.format("%.1f KB", bodyStr.toByteArray(Charsets.UTF_8).size / 1024.0)
+        val isTr = preferences.appLanguage == "tr"
 
         for (attempt in 1..maxAttempts) {
             val startMs = System.currentTimeMillis()
@@ -457,9 +455,14 @@ class GeminiAgentBrain(
             try {
                 AgentLogger.log(
                     category = LogCategory.LLM_REQ,
-                    title = "İstek: $providerLabel, Tur #$turnNumber" +
-                        (if (attempt > 1) " (Deneme $attempt/$maxAttempts)" else ""),
-                    detail = "Boyut: $payloadKb"
+                    title = if (isTr) {
+                        "İstek: $providerLabel, Tur #$turnNumber" +
+                            (if (attempt > 1) " (Deneme $attempt/$maxAttempts)" else "")
+                    } else {
+                        "Request: $providerLabel, Turn #$turnNumber" +
+                            (if (attempt > 1) " (Attempt $attempt/$maxAttempts)" else "")
+                    },
+                    detail = if (isTr) "Boyut: $payloadKb" else "Size: $payloadKb"
                 )
 
                 connection = (URL(endpointUrl).openConnection() as HttpURLConnection).apply {
@@ -506,15 +509,27 @@ class GeminiAgentBrain(
                     }
                     AgentLogger.log(
                         category = LogCategory.ERROR,
-                        title = "Geçici API yanıtı ($responseCode), ${waitMs / 1000} sn sonra yeniden deneniyor",
+                        title = if (isTr) {
+                            "Geçici API yanıtı ($responseCode), ${waitMs / 1000} sn sonra yeniden deneniyor"
+                        } else {
+                            "Transient API response ($responseCode), retrying in ${waitMs / 1000}s"
+                        },
                         detail = cleanMessage,
                         durationMs = elapsed
                     )
                     onRetryStatus(
                         if (responseCode == 429) {
-                            "API limiti doldu, ${waitMs / 1000} saniye bekleyip devam ediyorum…"
+                            if (isTr) {
+                                "API limiti doldu, ${waitMs / 1000} saniye bekleyip devam ediyorum…"
+                            } else {
+                                "API limit reached, waiting ${waitMs / 1000}s to continue…"
+                            }
                         } else {
-                            "Sunucu yoğun, yeniden düşünülüyor ($attempt/$maxAttempts)…"
+                            if (isTr) {
+                                "Sunucu yoğun, yeniden düşünülüyor ($attempt/$maxAttempts)…"
+                            } else {
+                                "Server busy, retrying ($attempt/$maxAttempts)…"
+                            }
                         }
                     )
                     delay(waitMs)
@@ -523,7 +538,7 @@ class GeminiAgentBrain(
 
                 AgentLogger.log(
                     category = LogCategory.ERROR,
-                    title = "API Hatası ($responseCode)",
+                    title = if (isTr) "API Hatası ($responseCode)" else "API Error ($responseCode)",
                     detail = cleanMessage,
                     durationMs = elapsed
                 )
@@ -535,27 +550,37 @@ class GeminiAgentBrain(
                 if (attempt < maxAttempts) {
                     AgentLogger.log(
                         category = LogCategory.ERROR,
-                        title = "Bağlantı gecikmesi, yeniden deneniyor ($attempt/$maxAttempts)",
+                        title = if (isTr) {
+                            "Bağlantı gecikmesi, yeniden deneniyor ($attempt/$maxAttempts)"
+                        } else {
+                            "Connection delay, retrying ($attempt/$maxAttempts)"
+                        },
                         detail = msg,
                         durationMs = elapsed
                     )
-                    onRetryStatus("Bağlantı yavaşladı, yeniden düşünülüyor ($attempt/$maxAttempts)…")
+                    onRetryStatus(
+                        if (isTr) {
+                            "Bağlantı yavaşladı, yeniden düşünülüyor ($attempt/$maxAttempts)…"
+                        } else {
+                            "Connection slowed down, retrying ($attempt/$maxAttempts)…"
+                        }
+                    )
                     delay(1200L * attempt)
                     continue
                 }
                 AgentLogger.log(
                     category = LogCategory.ERROR,
-                    title = "Bağlantı Hatası",
+                    title = if (isTr) "Bağlantı Hatası" else "Connection Error",
                     detail = msg,
                     durationMs = elapsed
                 )
-                return GeminiTurnResult.Error("Bağlantı Hatası: $msg")
+                return GeminiTurnResult.Error(if (isTr) "Bağlantı Hatası: $msg" else "Connection Error: $msg")
             } finally {
                 try { connection?.disconnect() } catch (_: Exception) {}
             }
         }
 
-        return GeminiTurnResult.Error("Bağlantı zaman aşımına uğradı.")
+        return GeminiTurnResult.Error(if (isTr) "Bağlantı zaman aşımına uğradı." else "Connection timed out.")
     }
 
     private fun parseGeminiTurn(
@@ -563,6 +588,7 @@ class GeminiAgentBrain(
         session: AgentSession,
         elapsedMs: Long
     ): GeminiTurnResult {
+        val isTr = preferences.appLanguage == "tr"
         val root = JSONObject(responseText)
         val usage = root.optJSONObject("usageMetadata")
         val tokenSummary = if (usage != null) {
@@ -571,12 +597,17 @@ class GeminiAgentBrain(
 
         val candidates = root.optJSONArray("candidates")
         if (candidates == null || candidates.length() == 0) {
-            AgentLogger.log(LogCategory.ERROR, "Boş Gemini yanıtı", responseText.take(500), elapsedMs)
-            return GeminiTurnResult.Error("Model yanıt üretemedi.")
+            AgentLogger.log(
+                LogCategory.ERROR,
+                if (isTr) "Boş Gemini yanıtı" else "Empty Gemini response",
+                responseText.take(500),
+                elapsedMs
+            )
+            return GeminiTurnResult.Error(if (isTr) "Model yanıt üretemedi." else "Model returned no response.")
         }
 
         val content = candidates.getJSONObject(0).optJSONObject("content")
-            ?: return GeminiTurnResult.Error("Model yanıt içeriği boş.")
+            ?: return GeminiTurnResult.Error(if (isTr) "Model yanıt içeriği boş." else "Model response content is empty.")
 
         session.appendGeminiModelContent(content)
 
@@ -638,14 +669,20 @@ class GeminiAgentBrain(
             "Token: in=${usage.optInt("prompt_tokens")}, out=${usage.optInt("completion_tokens")}, total=${usage.optInt("total_tokens")}"
         } else ""
 
+        val isTr = preferences.appLanguage == "tr"
         val choices = root.optJSONArray("choices")
         if (choices == null || choices.length() == 0) {
-            AgentLogger.log(LogCategory.ERROR, "Boş OpenAI yanıtı", responseText.take(500), elapsedMs)
-            return GeminiTurnResult.Error("Sunucu yanıt üretemedi.")
+            AgentLogger.log(
+                LogCategory.ERROR,
+                if (isTr) "Boş OpenAI yanıtı" else "Empty server response",
+                responseText.take(500),
+                elapsedMs
+            )
+            return GeminiTurnResult.Error(if (isTr) "Sunucu yanıt üretemedi." else "Server returned no response.")
         }
 
         val message = choices.getJSONObject(0).optJSONObject("message")
-            ?: return GeminiTurnResult.Error("Sunucu mesaj içeriği boş.")
+            ?: return GeminiTurnResult.Error(if (isTr) "Sunucu mesaj içeriği boş." else "Server message content is empty.")
 
         session.appendOpenAiAssistantMessage(message)
 
@@ -700,12 +737,13 @@ class GeminiAgentBrain(
         tokenSummary: String,
         elapsedMs: Long
     ): GeminiTurnResult {
+        val isTr = preferences.appLanguage == "tr"
         return when {
             toolCalls.isNotEmpty() -> {
                 val callSummary = toolCalls.joinToString("\n") { "${it.name}(${it.args})" }
                 AgentLogger.log(
                     category = LogCategory.LLM_RES,
-                    title = "Model Araç Çağrısı (${toolCalls.size} adet)",
+                    title = if (isTr) "Model Araç Çağrısı (${toolCalls.size} adet)" else "Model Tool Call (${toolCalls.size})",
                     detail = "$tokenSummary\n$callSummary".trim(),
                     durationMs = elapsedMs
                 )
@@ -715,15 +753,15 @@ class GeminiAgentBrain(
                 val txt = textParts.joinToString("\n")
                 AgentLogger.log(
                     category = LogCategory.LLM_RES,
-                    title = "Model Metin Yanıtı",
+                    title = if (isTr) "Model Metin Yanıtı" else "Model Text Response",
                     detail = "$tokenSummary\n$txt".trim(),
                     durationMs = elapsedMs
                 )
                 GeminiTurnResult.TextResponse(txt)
             }
             else -> {
-                AgentLogger.log(LogCategory.ERROR, "Boş tur", tokenSummary, elapsedMs)
-                GeminiTurnResult.Error("Model boş bir tur döndürdü.")
+                AgentLogger.log(LogCategory.ERROR, if (isTr) "Boş tur" else "Empty turn", tokenSummary, elapsedMs)
+                GeminiTurnResult.Error(if (isTr) "Model boş bir tur döndürdü." else "Model returned an empty turn.")
             }
         }
     }
@@ -769,9 +807,10 @@ class GeminiAgentBrain(
         preferences.monthlyRequestCount += 1
 
         if (preferences.tokenLimitWarningEnabled && isDailyTokenLimitReached()) {
+            val isTr = preferences.appLanguage == "tr"
             AgentLogger.log(
                 category = LogCategory.ERROR,
-                title = "Günlük Token Limiti Aşıldı",
+                title = if (isTr) "Günlük Token Limiti Aşıldı" else "Daily Token Limit Reached",
                 detail = "${preferences.dailyTokenCount} / ${preferences.dailyTokenLimit}"
             )
         }

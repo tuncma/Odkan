@@ -1,10 +1,6 @@
 package com.odkan.android.agent.ui
 
-import android.app.Activity
 import android.content.Intent
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,6 +67,11 @@ import com.odkan.android.agent.settings.AgentPreferences
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private enum class ActiveVoiceMode {
+    COMMAND,
+    CONFIRM
+}
+
 @Composable
 fun DashboardScreen(
     orchestrator: UniversalAgentOrchestrator,
@@ -92,9 +93,10 @@ fun DashboardScreen(
     var userGoalInput by remember { mutableStateOf("") }
     var selectedExecutionMode by remember { mutableStateOf(preferences.executionMode) }
     var pendingVoiceConfirmation by remember { mutableStateOf<String?>(null) }
+    var activeVoiceMode by remember { mutableStateOf<ActiveVoiceMode?>(null) }
+    var voicePromptText by remember { mutableStateOf("") }
     val isAgentEnabled by AgentPreferences.isAgentEnabledFlow.collectAsState()
     val appLanguage by AgentPreferences.appLanguageFlow.collectAsState()
-    val sttLang = if (appLanguage == "tr") "tr-TR" else "en-US"
 
     val voiceManager = orchestrator.voiceManager
 
@@ -122,73 +124,6 @@ fun DashboardScreen(
         }
     }
 
-    val confirmVoiceLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        WakeWordService.resumeAfterExternalMic()
-        val pendingCmd = pendingVoiceConfirmation ?: return@rememberLauncherForActivityResult
-        if (result.resultCode == Activity.RESULT_OK) {
-            val reply = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.lowercase().orEmpty()
-            val tokens = reply.lowercase().split(Regex("[^a-zçğıöşü0-9]+")).filter { it.isNotEmpty() }
-            val rejectTokens = setOf("hayır", "hayir", "iptal", "dur", "vazgeç", "vazgec", "yapma", "yok", "gönderme", "gonderme", "no", "cancel", "stop", "abort", "not", "dont", "don't")
-            val acceptTokens = setOf("evet", "başla", "basla", "tamam", "onay", "olur", "ok", "yap", "gönder", "gonder", "yes", "start", "confirm", "go", "sure")
-            val isRejected = tokens.any { it in rejectTokens }
-            val isConfirmed = !isRejected && tokens.any { it in acceptTokens }
-
-            if (isConfirmed) {
-                pendingVoiceConfirmation = null
-                coroutineScope.launch {
-                    orchestrator.executeAutonomousGoal(
-                        userGoal = pendingCmd,
-                        mode = selectedExecutionMode
-                    )
-                }
-            } else if (isRejected) {
-                pendingVoiceConfirmation = null
-                voiceManager.speak(context.getString(R.string.voice_cancelled))
-            } else {
-                pendingVoiceConfirmation = null
-            }
-        }
-    }
-
-    val speechRecognizerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spokenText = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!spokenText.isNullOrBlank()) {
-                userGoalInput = spokenText
-                pendingVoiceConfirmation = spokenText
-                coroutineScope.launch {
-                    delay(350)
-                    if (pendingVoiceConfirmation != spokenText) return@launch
-                    val askStr = if (appLanguage == "tr") {
-                        "$spokenText. İşlemlere başlayayım mı?"
-                    } else {
-                        "$spokenText. Should I start?"
-                    }
-                    voiceManager.speakAndWait(askStr)
-                    if (pendingVoiceConfirmation != spokenText) return@launch
-                    val confirmIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
-                        putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.voice_confirm_prompt))
-                    }
-                    try {
-                        confirmVoiceLauncher.launch(confirmIntent)
-                    } catch (_: Exception) {
-                        WakeWordService.resumeAfterExternalMic()
-                    }
-                }
-            } else {
-                WakeWordService.resumeAfterExternalMic()
-            }
-        } else {
-            WakeWordService.resumeAfterExternalMic()
-        }
-    }
-
     LaunchedEffect(voiceTriggerCounter) {
         if (voiceTriggerCounter > 0 && isAgentEnabled) {
             WakeWordService.pauseForExternalMic()
@@ -196,17 +131,85 @@ fun DashboardScreen(
                 val greeting = preferences.wakeWordGreeting.ifBlank { context.getString(R.string.voice_default_greeting) }
                 voiceManager.speakAndWait(greeting)
             }
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.voice_listening_prompt))
-            }
-            try {
-                speechRecognizerLauncher.launch(intent)
-            } catch (_: Exception) {
+            voicePromptText = context.getString(R.string.voice_listening_prompt)
+            activeVoiceMode = ActiveVoiceMode.COMMAND
+        }
+    }
+
+    activeVoiceMode?.let { mode ->
+        VoiceListenDialog(
+            promptText = voicePromptText,
+            appLanguage = appLanguage,
+            onResult = { spokenText ->
+                when (mode) {
+                    ActiveVoiceMode.COMMAND -> {
+                        activeVoiceMode = null
+                        userGoalInput = spokenText
+                        if (!preferences.confirmBeforeRunning) {
+                            WakeWordService.resumeAfterExternalMic()
+                            coroutineScope.launch {
+                                orchestrator.executeAutonomousGoal(
+                                    userGoal = spokenText,
+                                    mode = selectedExecutionMode
+                                )
+                            }
+                        } else {
+                            pendingVoiceConfirmation = spokenText
+                            coroutineScope.launch {
+                                delay(250)
+                                if (pendingVoiceConfirmation != spokenText) return@launch
+                                val askStr = if (appLanguage == "tr") {
+                                    "$spokenText. İşlemlere başlayayım mı?"
+                                } else {
+                                    "$spokenText. Should I start?"
+                                }
+                                voiceManager.speakAndWait(askStr)
+                                if (pendingVoiceConfirmation != spokenText) return@launch
+                                voicePromptText = context.getString(R.string.voice_confirm_prompt)
+                                activeVoiceMode = ActiveVoiceMode.CONFIRM
+                            }
+                        }
+                    }
+
+                    ActiveVoiceMode.CONFIRM -> {
+                        activeVoiceMode = null
+                        val pendingCmd = pendingVoiceConfirmation
+                        pendingVoiceConfirmation = null
+                        WakeWordService.resumeAfterExternalMic()
+                        if (pendingCmd == null) return@VoiceListenDialog
+
+                        val tokens = spokenText.lowercase()
+                            .split(Regex("[^a-zçğıöşü0-9]+"))
+                            .filter { it.isNotEmpty() }
+                        val rejectTokens = setOf(
+                            "hayır", "hayir", "iptal", "dur", "vazgeç", "vazgec", "yapma", "yok",
+                            "gönderme", "gonderme", "no", "cancel", "stop", "abort", "not", "dont", "don't"
+                        )
+                        val acceptTokens = setOf(
+                            "evet", "başla", "basla", "tamam", "onay", "olur", "ok", "yap",
+                            "gönder", "gonder", "yes", "start", "confirm", "go", "sure"
+                        )
+                        val isRejected = tokens.any { it in rejectTokens }
+                        val isConfirmed = !isRejected && tokens.any { it in acceptTokens }
+
+                        if (isConfirmed) {
+                            coroutineScope.launch {
+                                orchestrator.executeAutonomousGoal(
+                                    userGoal = pendingCmd,
+                                    mode = selectedExecutionMode
+                                )
+                            }
+                        } else if (isRejected) {
+                            voiceManager.speak(context.getString(R.string.voice_cancelled))
+                        }
+                    }
+                }
+            },
+            onCancel = {
+                activeVoiceMode = null
                 WakeWordService.resumeAfterExternalMic()
             }
-        }
+        )
     }
 
     telemetry.completionPopup?.let { popup ->
@@ -399,16 +402,8 @@ fun DashboardScreen(
                 onMicClick = {
                     if (!isAgentEnabled) return@ComposerDock
                     WakeWordService.pauseForExternalMic()
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
-                        putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.voice_listening_prompt))
-                    }
-                    try {
-                        speechRecognizerLauncher.launch(intent)
-                    } catch (_: Exception) {
-                        WakeWordService.resumeAfterExternalMic()
-                    }
+                    voicePromptText = context.getString(R.string.voice_listening_prompt)
+                    activeVoiceMode = ActiveVoiceMode.COMMAND
                 },
                 onSendClick = {
                     if (userGoalInput.isNotBlank()) {
@@ -896,13 +891,13 @@ fun CompletionPopupDialog(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(colors.statusReadyBg),
+                        .background(if (popup.succeeded) colors.statusReadyBg else colors.statusErrorBg),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = OdkanIcons.CheckCircle,
+                        imageVector = if (popup.succeeded) OdkanIcons.CheckCircle else OdkanIcons.Warning,
                         contentDescription = null,
-                        tint = colors.statusReady,
+                        tint = if (popup.succeeded) colors.statusReady else colors.statusError,
                         modifier = Modifier.size(26.dp)
                     )
                 }

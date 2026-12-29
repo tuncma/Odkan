@@ -51,23 +51,40 @@ class WakeWordService : Service(), RecognitionListener {
         private val _isListeningForCommand = MutableStateFlow(false)
         val isListeningForCommand: StateFlow<Boolean> = _isListeningForCommand.asStateFlow()
 
+        private val _isUserSpeaking = MutableStateFlow(false)
+        val isUserSpeaking: StateFlow<Boolean> = _isUserSpeaking.asStateFlow()
+
+        fun isRunning(): Boolean = activeInstance != null
+
+        fun setExternalUserSpeaking(speaking: Boolean) {
+            _isUserSpeaking.value = speaking
+        }
+
         fun pauseForExternalMic() {
+            activeInstance?.let { svc ->
+                svc.restartJob?.cancel()
+                svc.restartJob = null
+                svc.isCooldown = true
+                svc.releaseMicOnly()
+            }
+            _isUserSpeaking.value = false
             _isListeningForCommand.value = true
-            activeInstance?.releaseMicOnly()
         }
 
         fun resumeAfterExternalMic() {
+            _isUserSpeaking.value = false
             _isListeningForCommand.value = false
             activeInstance?.restartMicListener()
         }
 
-        suspend fun captureBackgroundAnswer(timeoutMs: Long = 10000L): String? {
+        suspend fun captureBackgroundAnswer(timeoutMs: Long = 9000L): String? {
             val svc = activeInstance ?: return null
             _isListeningForCommand.value = true
             svc.releaseMicOnly()
             return try {
-                svc.listenOnceHeadless(timeoutMs)
+                svc.listenOnceHeadless(timeoutMs = timeoutMs, minLengthMs = 1200L, silenceMs = 1100L)
             } finally {
+                _isUserSpeaking.value = false
                 _isListeningForCommand.value = false
                 svc.restartMicListener()
             }
@@ -78,6 +95,7 @@ class WakeWordService : Service(), RecognitionListener {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var model: Model? = null
     private var speechService: SpeechService? = null
+    private var restartJob: kotlinx.coroutines.Job? = null
     private lateinit var preferences: AgentPreferences
 
     @Volatile
@@ -139,15 +157,17 @@ class WakeWordService : Service(), RecognitionListener {
                 model = Model(modelPath)
                 startMicListenerInternal()
 
+                val isTr = lang == "tr"
                 AgentLogger.log(
                     LogCategory.SESSION,
-                    "Sesli Uyandırma Aktif",
-                    "Dinlenen isim: \"${preferences.wakeWordPhrase}\""
+                    if (isTr) "Sesli Uyandırma Aktif" else "Wake-Word Active",
+                    if (isTr) "Dinlenen isim: \"${preferences.wakeWordPhrase}\"" else "Listening for: \"${preferences.wakeWordPhrase}\""
                 )
             } catch (e: Exception) {
+                val isTr = preferences.appLanguage == "tr"
                 AgentLogger.log(
                     LogCategory.ERROR,
-                    "WakeWord motor hatası",
+                    if (isTr) "WakeWord motor hatası" else "WakeWord engine error",
                     e.localizedMessage ?: e.javaClass.simpleName
                 )
                 stopSelf()
@@ -166,7 +186,12 @@ class WakeWordService : Service(), RecognitionListener {
             service.startListening(this)
             true
         } catch (e: Exception) {
-            AgentLogger.log(LogCategory.ERROR, "WakeWord mikrofon başlatılamadı", e.localizedMessage ?: "")
+            val isTr = preferences.appLanguage == "tr"
+            AgentLogger.log(
+                LogCategory.ERROR,
+                if (isTr) "WakeWord mikrofon başlatılamadı" else "WakeWord mic start failed",
+                e.localizedMessage ?: ""
+            )
             false
         }
     }
@@ -181,12 +206,20 @@ class WakeWordService : Service(), RecognitionListener {
     }
 
     private fun restartMicListener() {
-        scope.launch {
-            delay(700)
+        restartJob?.cancel()
+        restartJob = scope.launch {
+            delay(650)
+            if (_isListeningForCommand.value) return@launch
             isCooldown = false
             for (attempt in 1..3) {
+                if (_isListeningForCommand.value || isCooldown) return@launch
                 if (startMicListenerInternal()) {
-                    AgentLogger.log(LogCategory.SESSION, "Sesli Uyandırma Tekrar Hazır", preferences.wakeWordPhrase)
+                    val isTr = preferences.appLanguage == "tr"
+                    AgentLogger.log(
+                        LogCategory.SESSION,
+                        if (isTr) "Sesli Uyandırma Tekrar Hazır" else "Wake-Word Ready Again",
+                        preferences.wakeWordPhrase
+                    )
                     return@launch
                 }
                 delay(800L * attempt)
@@ -207,7 +240,12 @@ class WakeWordService : Service(), RecognitionListener {
     }
 
     override fun onError(exception: Exception?) {
-        AgentLogger.log(LogCategory.ERROR, "WakeWord dinleme hatası", exception?.localizedMessage ?: "")
+        val isTr = preferences.appLanguage == "tr"
+        AgentLogger.log(
+            LogCategory.ERROR,
+            if (isTr) "WakeWord dinleme hatası" else "WakeWord listen error",
+            exception?.localizedMessage ?: ""
+        )
         if (!isCooldown) {
             restartMicListener()
         }
@@ -254,8 +292,9 @@ class WakeWordService : Service(), RecognitionListener {
         if (!preferences.isAgentEnabled || !preferences.wakeWordEnabled) return
 
         // 1. Görev aktifken sesli acil durdurma ("dur", "durdur", "iptal", "vazgeç", "stop", "cancel")
+        // Kendi TTS sesimiz hoparlörden çalarken ("What would you like to cancel?" vb.) yankıyı yakalamayı engelle
         val app = application as? OdkanApplication
-        if (app?.orchestrator?.isRunning() == true) {
+        if (app?.orchestrator?.isRunning() == true && app.orchestrator.voiceManager.isSpeaking.value != true) {
             val words = normalizeWords(text)
             val cancelWords = setOf("dur", "durdur", "iptal", "vazgec", "stop", "cancel", "abort")
             if (words.any { it in cancelWords }) {
@@ -291,7 +330,12 @@ class WakeWordService : Service(), RecognitionListener {
         isCooldown = true
         _isListeningForCommand.value = true
 
-        AgentLogger.log(LogCategory.SESSION, "Arka plan uyandırma algılandı", preferences.wakeWordPhrase)
+        val isTrLog = preferences.appLanguage == "tr"
+        AgentLogger.log(
+            LogCategory.SESSION,
+            if (isTrLog) "Arka plan uyandırma algılandı" else "Background wake-word detected",
+            preferences.wakeWordPhrase
+        )
 
         scope.launch {
             releaseMicOnly()
@@ -321,15 +365,24 @@ class WakeWordService : Service(), RecognitionListener {
             }
 
             AgentLogger.log(LogCategory.SESSION, "Background voice command received", spokenCommand)
-            val confirmPrompt = if (isTr) "$spokenCommand. İşlemlere başlayayım mı?" else "$spokenCommand. Should I start?"
-            voiceManager?.speakAndWait(confirmPrompt)
+            val isConfirmed = if (!preferences.confirmBeforeRunning) {
+                true
+            } else {
+                val confirmPrompt = if (isTr) "$spokenCommand. İşlemlere başlayayım mı?" else "$spokenCommand. Should I start?"
+                voiceManager?.speakAndWait(confirmPrompt)
 
-            val confirmReply = listenOnceHeadless(timeoutMs = 10000L)?.lowercase(Locale(lang)).orEmpty()
-            val confirmWords = normalizeWords(confirmReply)
-            val rejectSet = setOf("hayir", "iptal", "dur", "vazgec", "yapma", "yok", "gonderme", "no", "cancel", "stop", "abort", "dont", "not")
-            val acceptSet = setOf("evet", "basla", "tamam", "onay", "olur", "ok", "yap", "gonder", "yes", "start", "confirm", "go", "sure")
-            val isConfirmed = confirmWords.none { it in rejectSet } && confirmWords.any { it in acceptSet }
+                val confirmReply = listenOnceHeadless(
+                    timeoutMs = 9000L,
+                    minLengthMs = 1200L,
+                    silenceMs = 1100L
+                )?.lowercase(Locale(lang)).orEmpty()
+                val confirmWords = normalizeWords(confirmReply)
+                val rejectSet = setOf("hayir", "iptal", "dur", "vazgec", "yapma", "yok", "gonderme", "no", "cancel", "stop", "abort", "dont", "not")
+                val acceptSet = setOf("evet", "basla", "tamam", "onay", "olur", "ok", "yap", "gonder", "yes", "start", "confirm", "go", "sure")
+                confirmWords.none { it in rejectSet } && confirmWords.any { it in acceptSet }
+            }
 
+            _isUserSpeaking.value = false
             _isListeningForCommand.value = false
 
             if (isConfirmed) {
@@ -351,10 +404,15 @@ class WakeWordService : Service(), RecognitionListener {
         }
     }
 
-    private suspend fun listenOnceHeadless(timeoutMs: Long): String? {
+    private suspend fun listenOnceHeadless(
+        timeoutMs: Long,
+        minLengthMs: Long = 5000L,
+        silenceMs: Long = 2200L
+    ): String? {
         delay(250) // TTS yankısının tamamen bitmesi ve mikrofon odağının temizlenmesi için
         val deferred = CompletableDeferred<String?>()
         var recognizer: SpeechRecognizer? = null
+        var lastSpeechMs = 0L
 
         mainHandler.post {
             try {
@@ -365,20 +423,42 @@ class WakeWordService : Service(), RecognitionListener {
                 val sr = SpeechRecognizer.createSpeechRecognizer(this@WakeWordService)
                 recognizer = sr
                 sr.setRecognitionListener(object : android.speech.RecognitionListener {
-                    override fun onReadyForSpeech(params: Bundle?) {}
-                    override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        _isUserSpeaking.value = false
+                    }
+                    override fun onBeginningOfSpeech() {
+                        lastSpeechMs = System.currentTimeMillis()
+                        _isUserSpeaking.value = true
+                    }
+                    override fun onRmsChanged(rmsdB: Float) {
+                        val now = System.currentTimeMillis()
+                        if (rmsdB > 2.2f) {
+                            lastSpeechMs = now
+                            _isUserSpeaking.value = true
+                        } else if (_isUserSpeaking.value && now - lastSpeechMs > 380L) {
+                            _isUserSpeaking.value = false
+                        }
+                    }
                     override fun onBufferReceived(buffer: ByteArray?) {}
-                    override fun onEndOfSpeech() {}
+                    override fun onEndOfSpeech() {
+                        _isUserSpeaking.value = false
+                    }
                     override fun onPartialResults(partialResults: Bundle?) {}
                     override fun onEvent(eventType: Int, params: Bundle?) {}
 
                     override fun onError(error: Int) {
-                        AgentLogger.log(LogCategory.ERROR, "Arka plan ses dinleme hatası", "Kod: $error")
+                        _isUserSpeaking.value = false
+                        val isTr = preferences.appLanguage == "tr"
+                        AgentLogger.log(
+                            LogCategory.ERROR,
+                            if (isTr) "Arka plan ses dinleme hatası" else "Background speech listen error",
+                            if (isTr) "Kod: $error" else "Code: $error"
+                        )
                         if (deferred.isActive) deferred.complete(null)
                     }
 
                     override fun onResults(results: Bundle?) {
+                        _isUserSpeaking.value = false
                         val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                         if (deferred.isActive) deferred.complete(text)
                     }
@@ -389,18 +469,28 @@ class WakeWordService : Service(), RecognitionListener {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLang)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 6000L)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, minLengthMs)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs)
                 }
                 sr.startListening(intent)
             } catch (e: Exception) {
-                AgentLogger.log(LogCategory.ERROR, "SpeechRecognizer başlatılamadı", e.localizedMessage ?: "")
+                _isUserSpeaking.value = false
+                val isTr = preferences.appLanguage == "tr"
+                AgentLogger.log(
+                    LogCategory.ERROR,
+                    if (isTr) "SpeechRecognizer başlatılamadı" else "SpeechRecognizer failed to start",
+                    e.localizedMessage ?: ""
+                )
                 if (deferred.isActive) deferred.complete(null)
             }
         }
 
-        val result = withTimeoutOrNull(timeoutMs) { deferred.await() }
+        val result = try {
+            withTimeoutOrNull(timeoutMs) { deferred.await() }
+        } finally {
+            _isUserSpeaking.value = false
+        }
         mainHandler.post {
             try {
                 recognizer?.stopListening()
@@ -412,6 +502,7 @@ class WakeWordService : Service(), RecognitionListener {
 
     override fun onDestroy() {
         activeInstance = null
+        _isUserSpeaking.value = false
         _isListeningForCommand.value = false
         scope.cancel()
         releaseMicOnly()

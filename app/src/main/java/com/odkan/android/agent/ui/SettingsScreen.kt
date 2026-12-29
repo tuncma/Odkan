@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
+import com.odkan.android.agent.BuildConfig
 import com.odkan.android.agent.R
 import com.odkan.android.agent.designsystem.OdkanIcons
 import com.odkan.android.agent.designsystem.OdkanTheme
@@ -307,6 +308,12 @@ fun SettingsScreen(
                     )
                 )
             }
+
+            Text(
+                text = "${BuildConfig.RELEASE_STAGE} V${BuildConfig.VERSION_NAME}",
+                style = typography.labelMicro,
+                color = colors.textTertiary
+            )
         }
 
         // 0B. Dil Seçimi Kartı (Yeniden Başlatmadan Anında Değişim)
@@ -363,6 +370,64 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+
+            androidx.compose.material3.HorizontalDivider(color = colors.outlineSubtle)
+
+            var speakStepUpdates by remember { mutableStateOf(preferences.speakStepUpdates) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_speak_steps_title),
+                        style = typography.bodyLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_speak_steps_desc),
+                        style = typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+                Switch(
+                    checked = speakStepUpdates,
+                    onCheckedChange = { checked ->
+                        speakStepUpdates = checked
+                        preferences.speakStepUpdates = checked
+                    }
+                )
+            }
+
+            androidx.compose.material3.HorizontalDivider(color = colors.outlineSubtle)
+
+            var confirmBeforeRunning by remember { mutableStateOf(preferences.confirmBeforeRunning) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_confirm_request_title),
+                        style = typography.bodyLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_confirm_request_desc),
+                        style = typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+                Switch(
+                    checked = confirmBeforeRunning,
+                    onCheckedChange = { checked ->
+                        confirmBeforeRunning = checked
+                        preferences.confirmBeforeRunning = checked
+                    }
+                )
             }
         }
 
@@ -498,7 +563,7 @@ fun SettingsScreen(
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        text = "${profile.providerType.displayName} • ${profile.modelId.ifBlank { stringResource(id = R.string.settings_model_unselected) }}",
+                                        text = "${profile.providerType.localizedDisplayName(appLanguage == "tr")} • ${profile.modelId.ifBlank { stringResource(id = R.string.settings_model_unselected) }}",
                                         style = typography.bodySmall.copy(fontSize = 11.sp),
                                         color = colors.textSecondary
                                     )
@@ -630,7 +695,7 @@ fun SettingsScreen(
                     border = BorderStroke(1.dp, colors.accentLaserCyan.copy(alpha = 0.6f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentLaserCyan)
                 ) {
-                    Text(text = "+ Yeni Sağlayıcı / Sunucu Ekle", style = typography.titleTechnical)
+                    Text(text = stringResource(id = R.string.settings_add_provider_btn), style = typography.titleTechnical)
                 }
             }
         }
@@ -638,11 +703,11 @@ fun SettingsScreen(
         // 2. Profil Ekleme / Düzenleme Formu
         if (isEditing) {
             ModernCard(
-                title = if (editingId == null) "Yeni Sağlayıcı Ekle" else "Sağlayıcıyı Düzenle",
+                title = stringResource(id = if (editingId == null) R.string.settings_add_provider else R.string.settings_edit_provider),
                 icon = OdkanIcons.HeuristicCache
             ) {
                 Text(
-                    text = "Sağlayıcı Türü",
+                    text = stringResource(id = R.string.settings_provider_type),
                     style = typography.bodySmall,
                     color = colors.textTitaniumMuted
                 )
@@ -668,7 +733,7 @@ fun SettingsScreen(
                                     editorType = type
                                     editorBaseUrl = type.defaultBaseUrl
                                     if (editingId == null) {
-                                        editorName = type.displayName
+                                        editorName = type.localizedDisplayName(appLanguage == "tr")
                                         editorModelId = if (type == LlmProviderType.GEMINI) AgentPreferences.DEFAULT_MODEL else ""
                                     }
                                     fetchedModels = emptyList()
@@ -677,7 +742,7 @@ fun SettingsScreen(
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = type.displayName,
+                                text = type.localizedDisplayName(appLanguage == "tr"),
                                 style = typography.bodySmall.copy(
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                                 ),
@@ -691,7 +756,7 @@ fun SettingsScreen(
                     value = editorName,
                     onValueChange = { editorName = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Profil Adı", style = typography.bodySmall) },
+                    label = { Text(stringResource(id = R.string.settings_profile_name), style = typography.bodySmall) },
                     singleLine = true,
                     textStyle = typography.bodyLarge.copy(color = colors.textTitanium, fontSize = 14.sp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -709,7 +774,7 @@ fun SettingsScreen(
                     onValueChange = { editorBaseUrl = it },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = editorType.isUrlEditable,
-                    label = { Text("Sunucu URL (Base URL)", style = typography.bodySmall) },
+                    label = { Text(stringResource(id = R.string.settings_base_url), style = typography.bodySmall) },
                     singleLine = true,
                     textStyle = typography.bodyLarge.copy(color = colors.textTitanium, fontSize = 13.sp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -730,7 +795,9 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     label = {
                         Text(
-                            text = if (editorType.requiresApiKey) "API Anahtarı" else "API Anahtarı (Local için isteğe bağlı)",
+                            text = stringResource(
+                                id = if (editorType.requiresApiKey) R.string.settings_api_key else R.string.settings_api_key_optional_local
+                            ),
                             style = typography.bodySmall
                         )
                     },
@@ -747,7 +814,7 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(10.dp),
                     trailingIcon = {
                         Text(
-                            text = if (isApiKeyVisible) "GİZLE" else "GÖSTER",
+                            text = stringResource(id = if (isApiKeyVisible) R.string.settings_hide else R.string.settings_show),
                             style = typography.bodySmall.copy(color = colors.accentLaserCyan),
                             modifier = Modifier
                                 .clickable { isApiKeyVisible = !isApiKeyVisible }
@@ -917,14 +984,14 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("İptal", style = typography.titleTechnical, color = colors.textTitaniumMuted)
+                            Text(stringResource(id = R.string.settings_cancel), style = typography.titleTechnical, color = colors.textTitaniumMuted)
                         }
                     }
                     Button(
                         onClick = {
                             val profile = LlmProviderProfile(
                                 id = editingId ?: UUID.randomUUID().toString(),
-                                profileName = editorName.ifBlank { editorType.displayName },
+                                profileName = editorName.ifBlank { editorType.localizedDisplayName(appLanguage == "tr") },
                                 providerType = editorType,
                                 baseUrl = editorBaseUrl.trim(),
                                 apiKey = editorApiKey.trim(),
@@ -934,7 +1001,7 @@ fun SettingsScreen(
                             profiles = preferences.getProfiles()
                             activeProfileId = preferences.activeProfileId
                             isEditing = false
-                            Toast.makeText(context, "Profil kaydedildi ve aktif edildi", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.settings_profile_saved_toast), Toast.LENGTH_SHORT).show()
                         },
                         enabled = editorBaseUrl.isNotBlank() && editorModelId.isNotBlank() &&
                             (!editorType.requiresApiKey || editorApiKey.isNotBlank()),
@@ -945,7 +1012,7 @@ fun SettingsScreen(
                         ),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Profili Kaydet", style = typography.titleTechnical)
+                        Text(stringResource(id = R.string.settings_save_profile), style = typography.titleTechnical)
                     }
                 }
             }
@@ -981,7 +1048,7 @@ fun SettingsScreen(
 
         // 4. Kart: Sesli Erişim, Yüzen Balon & Varsayılan Asistan
         ModernCard(
-            title = "Sesli Erişim & Asistan",
+            title = stringResource(id = R.string.settings_voice_title),
             icon = OdkanIcons.AccessibilityTap
         ) {
             val app = context.applicationContext as? com.odkan.android.agent.OdkanApplication
@@ -1001,7 +1068,10 @@ fun SettingsScreen(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textTitanium)
             ) {
                 Text(
-                    text = "Ses Seç: ${selectedVoiceName.ifBlank { "Varsayılan Türkçe" }}",
+                    text = stringResource(
+                        id = R.string.settings_tts_voice_btn,
+                        selectedVoiceName.ifBlank { stringResource(id = R.string.settings_tts_auto) }
+                    ),
                     style = typography.bodySmall
                 )
             }
@@ -1012,7 +1082,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Ses Tonu (Pitch)", style = typography.bodySmall, color = colors.textTitaniumMuted)
+                    Text(stringResource(id = R.string.settings_tts_pitch_label), style = typography.bodySmall, color = colors.textTitaniumMuted)
                     Text(String.format("%.2fx", ttsPitch), style = typography.telemetryData, color = colors.accentLaserCyan)
                 }
                 Slider(
@@ -1036,7 +1106,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Konuşma Hızı", style = typography.bodySmall, color = colors.textTitaniumMuted)
+                    Text(stringResource(id = R.string.settings_tts_rate_label), style = typography.bodySmall, color = colors.textTitaniumMuted)
                     Text(String.format("%.2fx", ttsSpeechRate), style = typography.telemetryData, color = colors.accentLaserCyan)
                 }
                 Slider(
@@ -1055,7 +1125,7 @@ fun SettingsScreen(
             }
 
             if (showVoicePicker) {
-                val voices = voiceManager?.getTurkishVoices().orEmpty()
+                val voices = voiceManager?.getAvailableVoices().orEmpty()
                 Dialog(onDismissRequest = { showVoicePicker = false }) {
                     Column(
                         modifier = Modifier
@@ -1066,10 +1136,10 @@ fun SettingsScreen(
                             .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Ses Seçin", style = typography.titleLarge, color = colors.textTitanium)
+                        Text(stringResource(id = R.string.settings_tts_select_voice), style = typography.titleLarge, color = colors.textTitanium)
                         if (voices.isEmpty()) {
                             Text(
-                                text = "Türkçe ses listesi alınamadı.",
+                                text = stringResource(id = R.string.settings_tts_voices_empty),
                                 style = typography.bodySmall,
                                 color = colors.textTitaniumMuted
                             )
@@ -1110,7 +1180,7 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("İptal", style = typography.titleTechnical, color = colors.textTitaniumMuted)
+                            Text(stringResource(id = R.string.settings_cancel), style = typography.titleTechnical, color = colors.textTitaniumMuted)
                         }
                     }
                 }
@@ -1119,14 +1189,14 @@ fun SettingsScreen(
             OutlinedButton(
                 onClick = {
                     voiceTestResult = voiceManager?.runDiagnosticTest()
-                        ?: "Ses yöneticisine ulaşılamadı."
+                        ?: context.getString(R.string.settings_tts_unavailable)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, colors.statusVirtualDisplay.copy(alpha = 0.6f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.statusVirtualDisplay)
             ) {
-                Text("Sesi Test Et (Telefon Hoparlörü)", style = typography.titleTechnical)
+                Text(stringResource(id = R.string.settings_tts_test_speaker), style = typography.titleTechnical)
             }
 
             if (voiceTestResult != null) {
@@ -1154,7 +1224,7 @@ fun SettingsScreen(
                 border = BorderStroke(1.dp, colors.accentLaserCyan.copy(alpha = 0.5f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentLaserCyan)
             ) {
-                Text("Varsayılan Dijital Asistan Seç (Home Tuşu)", style = typography.titleTechnical)
+                Text(stringResource(id = R.string.settings_default_assist_home_btn), style = typography.titleTechnical)
             }
 
             Row(
@@ -1164,12 +1234,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Yüzen Mikrofon Balonu",
+                        text = stringResource(id = R.string.settings_floating_mic_title),
                         style = typography.titleLarge.copy(fontSize = 14.sp),
                         color = colors.textTitanium
                     )
                     Text(
-                        text = "Diğer uygulamaların üzerinde hızlı sesli komut balonu gösterir.",
+                        text = stringResource(id = R.string.settings_floating_mic_desc),
                         style = typography.bodySmall,
                         color = colors.textTitaniumMuted
                     )
@@ -1214,12 +1284,12 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Sesli Uyandırma (Wake Word)",
+                        text = stringResource(id = R.string.settings_wake_word_title),
                         style = typography.titleLarge.copy(fontSize = 14.sp),
                         color = colors.textTitanium
                     )
                     Text(
-                        text = "Belirlediğiniz ismi duyduğunda uyanıp dinlemeye başlar.",
+                        text = stringResource(id = R.string.settings_wake_word_desc),
                         style = typography.bodySmall,
                         color = colors.textTitaniumMuted
                     )
@@ -1259,7 +1329,7 @@ fun SettingsScreen(
                     preferences.wakeWordPhrase = it
                 },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Asistan Çağrı İsmi (Örn: odkan)", style = typography.bodySmall) },
+                label = { Text(stringResource(id = R.string.settings_wake_phrase_label), style = typography.bodySmall) },
                 singleLine = true,
                 textStyle = typography.bodyLarge.copy(color = colors.textTitanium, fontSize = 14.sp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -1279,7 +1349,7 @@ fun SettingsScreen(
                     preferences.wakeWordGreeting = it
                 },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Karşılama Mesajı (Uyanınca okunur)", style = typography.bodySmall) },
+                label = { Text(stringResource(id = R.string.settings_wake_greeting_label), style = typography.bodySmall) },
                 singleLine = true,
                 textStyle = typography.bodyLarge.copy(color = colors.textTitanium, fontSize = 14.sp),
                 colors = OutlinedTextFieldDefaults.colors(

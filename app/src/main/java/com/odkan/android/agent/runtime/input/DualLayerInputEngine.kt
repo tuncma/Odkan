@@ -15,6 +15,9 @@ class DualLayerInputEngine(
     private val targetDisplayId: Int
 ) {
 
+    private var lastClickedElementId: Int? = null
+    private var lastClickedUiHash: String? = null
+
     /**
      * 3 Aşamalı Doğrulamalı Dokunma İşlemi
      * Çift tıklama (double-tap) riskini önlemek için fallback sadece a11y başarısız olduğunda devreye girer.
@@ -49,6 +52,41 @@ class DualLayerInputEngine(
         return accessibilityService.clickNode(targetDisplayId, elementId)
     }
 
+    suspend fun executeClickNodeOrTap(elementId: Int): Boolean {
+        val currentHash = accessibilityService.extractScreenState(targetDisplayId).uiHash
+        val isRepeatedUnchangedClick = currentHash == lastClickedUiHash && elementId == lastClickedElementId
+        if (isRepeatedUnchangedClick) {
+            lastClickedElementId = null
+            lastClickedUiHash = null
+            val center = accessibilityService.getNodeCenter(targetDisplayId, elementId) ?: return false
+            return executeVerifiedTap(center.first, center.second)
+        }
+
+        lastClickedElementId = elementId
+        lastClickedUiHash = currentHash
+
+        if (accessibilityService.clickNode(targetDisplayId, elementId)) {
+            return true
+        }
+        val center = accessibilityService.getNodeCenter(targetDisplayId, elementId) ?: return false
+        return executeVerifiedTap(center.first, center.second)
+    }
+
+    fun executeLongPressNode(elementId: Int): Boolean {
+        return accessibilityService.longClickNode(targetDisplayId, elementId)
+    }
+
+    suspend fun executeLongPressCoords(x: Float, y: Float, durationMs: Long = 650L): Boolean {
+        val path = Path().apply {
+            moveTo(x, y)
+            lineTo(x, y)
+        }
+        val ok = dispatchStrokes(GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(400L, 2500L)))
+        if (ok) return true
+        val cmd = "cmd input -d $targetDisplayId swipe ${x.toInt()} ${y.toInt()} ${x.toInt()} ${y.toInt()} $durationMs"
+        return executionManager.runPrivileged(cmd).isSuccess
+    }
+
     /**
      * Düğüm ID üzerinden doğrudan metin yazma
      */
@@ -57,70 +95,70 @@ class DualLayerInputEngine(
     }
 
     private suspend fun dispatchA11yTap(x: Float, y: Float): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-            return false
+        // Samsung OneUI / HyperOS sıfır uzunluklu path iptalini önlemek için lineTo(x, y) eklenir
+        val path = Path().apply {
+            moveTo(x, y)
+            lineTo(x, y)
         }
-
-        return suspendCancellableCoroutine { continuation ->
-            // Samsung OneUI / HyperOS sıfır uzunluklu path iptalini önlemek için lineTo(x, y) eklenir
-            val path = Path().apply {
-                moveTo(x, y)
-                lineTo(x, y)
-            }
-            val stroke = GestureDescription.StrokeDescription(path, 0, 50)
-            val builder = GestureDescription.Builder().addStroke(stroke)
-
-            // setDisplayId sadece Android 11 (API 30) ve üzeri için ikincil sanal ekranlarda çağrılır.
-            // Android 9 (API 28) veya varsayılan fiziksel ekran (0) için doğrudan çalışır.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && targetDisplayId != 0) {
-                builder.setDisplayId(targetDisplayId)
-            }
-            val gesture = builder.build()
-
-            val dispatched = accessibilityService.dispatchGesture(
-                gesture,
-                object : AccessibilityService.GestureResultCallback() {
-                    override fun onCompleted(gestureDescription: GestureDescription?) {
-                        if (continuation.isActive) continuation.resume(true)
-                    }
-
-                    override fun onCancelled(gestureDescription: GestureDescription?) {
-                        if (continuation.isActive) continuation.resume(false)
-                    }
-                },
-                null
-            )
-
-            if (!dispatched && continuation.isActive) {
-                continuation.resume(false)
-            }
-        }
+        return dispatchStrokes(GestureDescription.StrokeDescription(path, 0, 50))
     }
 
     suspend fun executeSwipe(startX: Float, startY: Float, endX: Float, endY: Float, durationMs: Long = 350): Boolean {
-        val a11ySuccess = dispatchA11ySwipe(startX, startY, endX, endY, durationMs)
-        if (a11ySuccess) return true
-
+        val path = Path().apply {
+            moveTo(startX, startY)
+            lineTo(endX, endY)
+        }
+        if (dispatchStrokes(GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(80L, 3000L)))) {
+            return true
+        }
         val command = "cmd input -d $targetDisplayId swipe ${startX.toInt()} ${startY.toInt()} ${endX.toInt()} ${endY.toInt()} $durationMs"
         return executionManager.runPrivileged(command).isSuccess
     }
 
-    private suspend fun dispatchA11ySwipe(
-        startX: Float,
-        startY: Float,
-        endX: Float,
-        endY: Float,
-        durationMs: Long
+    suspend fun executePath(points: List<Pair<Float, Float>>, durationMs: Long = 700L): Boolean {
+        if (points.size < 2) return false
+        val path = Path().apply {
+            moveTo(points.first().first, points.first().second)
+            for (i in 1 until points.size) {
+                lineTo(points[i].first, points[i].second)
+            }
+        }
+        return dispatchStrokes(GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(150L, 5000L)))
+    }
+
+    suspend fun executePinchZoom(
+        cx: Float,
+        cy: Float,
+        zoomIn: Boolean,
+        spreadPx: Float = 240f,
+        durationMs: Long = 450L
     ): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
+        val inner = 40f
+        val outer = spreadPx.coerceAtLeast(100f)
+        val startOffset = if (zoomIn) inner else outer
+        val endOffset = if (zoomIn) outer else inner
+
+        val path1 = Path().apply {
+            moveTo(cx - startOffset, cy - startOffset * 0.5f)
+            lineTo(cx - endOffset, cy - endOffset * 0.5f)
+        }
+        val path2 = Path().apply {
+            moveTo(cx + startOffset, cy + startOffset * 0.5f)
+            lineTo(cx + endOffset, cy + endOffset * 0.5f)
+        }
+        val d = durationMs.coerceIn(150L, 2000L)
+        return dispatchStrokes(
+            GestureDescription.StrokeDescription(path1, 0, d),
+            GestureDescription.StrokeDescription(path2, 0, d)
+        )
+    }
+
+    private suspend fun dispatchStrokes(vararg strokes: GestureDescription.StrokeDescription): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || strokes.isEmpty()) return false
 
         return suspendCancellableCoroutine { continuation ->
-            val path = Path().apply {
-                moveTo(startX, startY)
-                lineTo(endX, endY)
-            }
-            val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
-            val builder = GestureDescription.Builder().addStroke(stroke)
+            val builder = GestureDescription.Builder()
+            strokes.forEach { builder.addStroke(it) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && targetDisplayId != 0) {
                 builder.setDisplayId(targetDisplayId)
             }
@@ -146,5 +184,12 @@ class DualLayerInputEngine(
     fun executeKeyPress(keyCode: Int) {
         val command = "cmd input -d $targetDisplayId keyevent $keyCode"
         executionManager.runPrivileged(command)
+    }
+
+    fun executeBackAction(): Boolean {
+        if (accessibilityService.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)) {
+            return true
+        }
+        return executionManager.runPrivileged("cmd input -d $targetDisplayId keyevent 4").isSuccess
     }
 }

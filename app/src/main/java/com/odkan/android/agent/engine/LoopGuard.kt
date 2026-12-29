@@ -74,18 +74,31 @@ class LoopGuard(
         }
         healingAttempts++
 
-        // Kademe 1: KEYCODE_BACK simülasyonu
-        inputEngine.executeKeyPress(AgentKeyAction.BACK.keyCode)
-        kotlinx.coroutines.delay(200)
-
-        // Kademe 2: Dış boşluğa dokunma (modal / dialog kapatma)
-        inputEngine.executeVerifiedTap(10f, 10f)
-        kotlinx.coroutines.delay(200)
-
-        // Kademe 3: Uygulamayı zorla durdurup ikincil ekranda yeniden başlatma
-        executionManager.runPrivileged("am force-stop $packageName")
-        kotlinx.coroutines.delay(300)
-        executionManager.runPrivileged("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $packageName --display $targetDisplayId -f 0x10000000")
+        when (healingAttempts) {
+            1 -> {
+                // Kademe 1: Güvenli geri tuşu (Shizuku gerektirmez)
+                inputEngine.executeBackAction()
+                kotlinx.coroutines.delay(350)
+            }
+            2 -> {
+                // Kademe 2: Dış boşluğa dokunma + geri tuşu (modal / overlay kapatma)
+                inputEngine.executeVerifiedTap(10f, 10f)
+                kotlinx.coroutines.delay(250)
+                inputEngine.executeBackAction()
+                kotlinx.coroutines.delay(350)
+            }
+            else -> {
+                // Kademe 3: Uygulamayı zorla durdurup yeniden başlatma (yalnızca Shizuku varsa)
+                if (executionManager.isPrivilegedAvailable()) {
+                    executionManager.runPrivileged("am force-stop $packageName")
+                    kotlinx.coroutines.delay(300)
+                    executionManager.runPrivileged("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $packageName --display $targetDisplayId -f 0x10000000")
+                } else {
+                    inputEngine.executeBackAction()
+                    kotlinx.coroutines.delay(350)
+                }
+            }
+        }
 
         repeatCount = 0
         hashHistoryRingBuffer.clear()

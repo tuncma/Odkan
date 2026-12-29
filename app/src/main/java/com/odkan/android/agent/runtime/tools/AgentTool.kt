@@ -5,6 +5,7 @@ import com.odkan.android.agent.runtime.display.SandboxedVirtualDisplayManager
 import com.odkan.android.agent.runtime.input.AiAccessibilityService
 import com.odkan.android.agent.runtime.input.DualLayerInputEngine
 import com.odkan.android.agent.runtime.memory.UserMemoryDao
+import com.odkan.android.agent.runtime.privileged.UniversalExecutionManager
 import com.odkan.android.agent.settings.AgentExecutionMode
 import org.json.JSONObject
 
@@ -21,6 +22,7 @@ data class ToolExecutionContext(
     val targetDisplayId: Int,
     val captureDom: Boolean = true,
     val onAppLaunched: (String) -> Unit,
+    val executionManager: UniversalExecutionManager? = null,
     var approvedTools: MutableMap<String, Boolean> = mutableMapOf()
 )
 
@@ -42,7 +44,9 @@ sealed class ToolExecutionOutcome {
     ) : ToolExecutionOutcome()
 
     data class Finish(
-        val summary: String
+        val summary: String,
+        val succeeded: Boolean = true,
+        val evidence: String = ""
     ) : ToolExecutionOutcome()
 }
 

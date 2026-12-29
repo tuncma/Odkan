@@ -97,8 +97,8 @@ object GetLocationTool : AgentTool {
                     put("address", addressText)
                 }
             },
-            statusMessage = "Konum alındı",
-            voiceMessage = "Konum bilgisi alındı"
+            statusMessage = trEn("Konum alındı", "Location retrieved"),
+            voiceMessage = trEn("Konum bilgisi alındı", "Location retrieved")
         )
     }
 }
@@ -157,8 +157,8 @@ object OpenMapWithRouteTool : AgentTool {
                     put("destination", destination)
                     put("mode", modeChar)
                 },
-                statusMessage = "Rota açılıyor: $destination",
-                voiceMessage = "$destination için rota açılıyor"
+                statusMessage = trEn("Rota açılıyor: $destination", "Opening route: $destination"),
+                voiceMessage = trEn("$destination için rota açılıyor", "Opening route to $destination")
             )
         } catch (e: Exception) {
             ToolExecutionOutcome.Continue(

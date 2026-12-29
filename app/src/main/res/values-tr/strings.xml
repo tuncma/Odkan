@@ -39,7 +39,17 @@
     <string name="voice_confirm_no">İptal</string>
     <string name="voice_cancelled">İşlem iptal edildi.</string>
     <string name="voice_default_greeting">Buyurun, dinliyorum</string>
+    <string name="voice_retry">Tekrar Dene</string>
+    <string name="voice_err_audio">Mikrofon meşgul veya ses hatası (başka bir uygulama mikrofonu kullanıyor olabilir).</string>
+    <string name="voice_err_no_match">Sizi net duyamadım. Tekrar Dene\'ye dokunup konuşun.</string>
+    <string name="voice_err_network">Ses tanıma sırasında ağ hatası oluştu.</string>
+    <string name="voice_err_busy">Ses tanıyıcı meşgul, lütfen tekrar deneyin.</string>
+    <string name="voice_err_unavailable">Bu cihazda ses tanıma servisi kullanılamıyor.</string>
+    <string name="voice_err_generic">Ses hatası (%1$d). Tekrar deneyin.</string>
+    <string name="voice_lang_badge_en">İngilizce (Amerika Birleşik Devletleri)</string>
+    <string name="voice_lang_badge_tr">Türkçe (Türkiye)</string>
     <string name="completion_default_title">İsteğiniz Yerine Getirilmiştir</string>
+    <string name="completion_failed_title">İşlem Tamamlanamadı</string>
     <string name="completion_auto_close">Bu pencere birkaç saniye içinde otomatik kapanacaktır.</string>
 
     <!-- Hızlı Öneriler -->
@@ -160,6 +170,28 @@
     <string name="settings_token_usage">Bugün: %1$d token (%2$d istek) • Bu Ay: %3$d token</string>
     <string name="settings_token_limit_label">Günlük Token Limiti (0 = Sınırsız)</string>
     <string name="settings_token_warning_toggle">Günlük limit dolunca uyar</string>
+    <string name="settings_speak_steps_title">Adımları Seslendir</string>
+    <string name="settings_speak_steps_desc">Kapalıysa yalnızca sorular ve görev sonucu seslendirilir</string>
+    <string name="settings_confirm_request_title">İsteği Onaylat</string>
+    <string name="settings_confirm_request_desc">Kapalıysa söylediklerinizi tekrar edip başlayayım mı diye sormaz</string>
+    <string name="settings_add_provider_btn">+ Yeni Sağlayıcı / Sunucu Ekle</string>
+    <string name="settings_edit_provider">Sağlayıcıyı Düzenle</string>
+    <string name="settings_api_key_optional_local">API Anahtarı (Local için isteğe bağlı)</string>
+    <string name="settings_hide">GİZLE</string>
+    <string name="settings_show">GÖSTER</string>
+    <string name="settings_profile_saved_toast">Profil kaydedildi ve aktif edildi</string>
+    <string name="settings_tts_voice_btn">Ses Seç: %1$s</string>
+    <string name="settings_tts_pitch_label">Ses Tonu (Pitch)</string>
+    <string name="settings_tts_rate_label">Konuşma Hızı</string>
+    <string name="settings_tts_select_voice">Ses Seçin</string>
+    <string name="settings_tts_voices_empty">Seçili dil için ses listesi alınamadı.</string>
+    <string name="settings_tts_unavailable">Ses yöneticisine ulaşılamadı.</string>
+    <string name="settings_tts_test_speaker">Sesi Test Et (Telefon Hoparlörü)</string>
+    <string name="settings_default_assist_home_btn">Varsayılan Dijital Asistan Seç (Home Tuşu)</string>
+    <string name="provider_custom_local">Kendi Sunucum / Local</string>
+    <string name="cd_floating_mic_idle">Odkan Sesli Komut</string>
+    <string name="cd_floating_mic_speaking">Kullanıcı Konuşuyor</string>
+    <string name="cd_floating_mic_thinking">Yapay Zeka Düşünüyor</string>
 
     <!-- Alt Eylem Butonları -->
     <string name="btn_init_vd">Sanal Ekranı Test Et</string>

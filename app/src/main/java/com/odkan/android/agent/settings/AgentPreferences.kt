@@ -112,6 +112,14 @@ class AgentPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_TOKEN_LIMIT_WARNING, true)
         set(value) = prefs.edit().putBoolean(KEY_TOKEN_LIMIT_WARNING, value).apply()
 
+    var speakStepUpdates: Boolean
+        get() = prefs.getBoolean(KEY_SPEAK_STEP_UPDATES, true)
+        set(value) = prefs.edit().putBoolean(KEY_SPEAK_STEP_UPDATES, value).apply()
+
+    var confirmBeforeRunning: Boolean
+        get() = prefs.getBoolean(KEY_CONFIRM_BEFORE_RUNNING, false)
+        set(value) = prefs.edit().putBoolean(KEY_CONFIRM_BEFORE_RUNNING, value).apply()
+
     var floatingMicEnabled: Boolean
         get() = prefs.getBoolean(KEY_FLOATING_MIC_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_FLOATING_MIC_ENABLED, value).apply()
@@ -276,6 +284,8 @@ class AgentPreferences(context: Context) {
             put("lastTokenResetDate", lastTokenResetDate)
             put("dailyTokenLimit", dailyTokenLimit)
             put("tokenLimitWarningEnabled", tokenLimitWarningEnabled)
+            put("speakStepUpdates", speakStepUpdates)
+            put("confirmBeforeRunning", confirmBeforeRunning)
             put("activeProfileId", activeProfileId)
             put("wakeWordPhrase", wakeWordPhrase)
             put("wakeWordGreeting", wakeWordGreeting)
@@ -314,6 +324,8 @@ class AgentPreferences(context: Context) {
             if (root.has("lastTokenResetDate")) lastTokenResetDate = root.optString("lastTokenResetDate", "")
             if (root.has("dailyTokenLimit")) dailyTokenLimit = root.optLong("dailyTokenLimit", 0L)
             if (root.has("tokenLimitWarningEnabled")) tokenLimitWarningEnabled = root.optBoolean("tokenLimitWarningEnabled", true)
+            if (root.has("speakStepUpdates")) speakStepUpdates = root.optBoolean("speakStepUpdates", true)
+            if (root.has("confirmBeforeRunning")) confirmBeforeRunning = root.optBoolean("confirmBeforeRunning", false)
             if (root.has("activeProfileId")) activeProfileId = root.optString("activeProfileId", "")
             if (root.has("wakeWordPhrase")) wakeWordPhrase = root.optString("wakeWordPhrase", wakeWordPhrase)
             if (root.has("wakeWordGreeting")) wakeWordGreeting = root.optString("wakeWordGreeting", wakeWordGreeting)
@@ -375,6 +387,8 @@ class AgentPreferences(context: Context) {
         private const val KEY_LAST_TOKEN_RESET_DATE = "last_token_reset_date"
         private const val KEY_DAILY_TOKEN_LIMIT = "daily_token_limit"
         private const val KEY_TOKEN_LIMIT_WARNING = "token_limit_warning"
+        private const val KEY_SPEAK_STEP_UPDATES = "speak_step_updates"
+        private const val KEY_CONFIRM_BEFORE_RUNNING = "confirm_before_running"
 
         const val DEFAULT_MODEL = "gemini-2.5-flash"
 

@@ -11,6 +11,9 @@ import com.odkan.android.agent.engine.AgentLogger
 import com.odkan.android.agent.engine.LogCategory
 import com.odkan.android.agent.settings.AgentPreferences
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.UUID
@@ -35,6 +38,9 @@ class VoiceInteractionManager(private val context: Context) {
     @Volatile
     private var lastEngineInfo: String = "Initializing…"
     private val activeUtterances = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+    private val speakingIds = ConcurrentHashMap.newKeySet<String>()
+    private val _isSpeaking = MutableStateFlow(false)
+    val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
 
     init {
         initEngine(enginePackage = "com.google.android.tts", allowFallbackToDefault = true)
@@ -51,19 +57,38 @@ class VoiceInteractionManager(private val context: Context) {
                 )
 
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
+                    override fun onStart(utteranceId: String?) {
+                        utteranceId?.let { speakingIds.add(it) }
+                        _isSpeaking.value = true
+                    }
                     override fun onDone(utteranceId: String?) {
-                        utteranceId?.let { activeUtterances.remove(it)?.complete(Unit) }
+                        utteranceId?.let {
+                            speakingIds.remove(it)
+                            activeUtterances.remove(it)?.complete(Unit)
+                        }
+                        _isSpeaking.value = speakingIds.isNotEmpty()
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        utteranceId?.let { activeUtterances.remove(it)?.complete(Unit) }
+                        utteranceId?.let {
+                            speakingIds.remove(it)
+                            activeUtterances.remove(it)?.complete(Unit)
+                        }
+                        _isSpeaking.value = speakingIds.isNotEmpty()
                     }
                     override fun onError(utteranceId: String?, errorCode: Int) {
-                        utteranceId?.let { activeUtterances.remove(it)?.complete(Unit) }
+                        utteranceId?.let {
+                            speakingIds.remove(it)
+                            activeUtterances.remove(it)?.complete(Unit)
+                        }
+                        _isSpeaking.value = speakingIds.isNotEmpty()
                     }
                     override fun onStop(utteranceId: String?, interrupted: Boolean) {
-                        utteranceId?.let { activeUtterances.remove(it)?.complete(Unit) }
+                        utteranceId?.let {
+                            speakingIds.remove(it)
+                            activeUtterances.remove(it)?.complete(Unit)
+                        }
+                        _isSpeaking.value = speakingIds.isNotEmpty()
                     }
                 })
 
@@ -230,14 +255,24 @@ class VoiceInteractionManager(private val context: Context) {
         }
         val res = tts?.speak(clean, mode, params, id)
         if (res != TextToSpeech.SUCCESS) {
-            AgentLogger.log(LogCategory.ERROR, "TTS konuşma hatası", "Sonuç: $res | Metin: $clean")
+            val isTr = preferences.appLanguage == "tr"
+            AgentLogger.log(
+                LogCategory.ERROR,
+                if (isTr) "TTS konuşma hatası" else "TTS speak error",
+                if (isTr) "Sonuç: $res | Metin: $clean" else "Result: $res | Text: $clean"
+            )
         }
     }
 
     suspend fun speakAndWait(text: String) {
         val clean = sanitizeForSpeech(text)
         if (!isReady || clean.isBlank()) {
-            AgentLogger.log(LogCategory.ERROR, "TTS hazır değil (speakAndWait atlandı)", "isReady=$isReady")
+            val isTr = preferences.appLanguage == "tr"
+            AgentLogger.log(
+                LogCategory.ERROR,
+                if (isTr) "TTS hazır değil (speakAndWait atlandı)" else "TTS not ready (speakAndWait skipped)",
+                "isReady=$isReady"
+            )
             return
         }
         val id = UUID.randomUUID().toString()
@@ -304,6 +339,8 @@ class VoiceInteractionManager(private val context: Context) {
 
     fun stop() {
         tts?.stop()
+        speakingIds.clear()
+        _isSpeaking.value = false
         activeUtterances.values.forEach { it.complete(Unit) }
         activeUtterances.clear()
     }

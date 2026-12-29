@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import android.view.Display
 import com.odkan.android.agent.designsystem.AgentTelemetryState
@@ -20,50 +21,31 @@ import com.odkan.android.agent.runtime.memory.AgentDatabase
 import com.odkan.android.agent.runtime.memory.ScheduledTaskWorker
 import com.odkan.android.agent.runtime.privileged.UniversalExecutionManager
 import com.odkan.android.agent.runtime.tools.AgentToolRegistry
-import com.odkan.android.agent.runtime.tools.AddCalendarEventTool
 import com.odkan.android.agent.runtime.tools.AskUserTool
 import com.odkan.android.agent.runtime.tools.CaptureScreenTool
 import com.odkan.android.agent.runtime.tools.ClearNotificationsTool
 import com.odkan.android.agent.runtime.tools.ClickNodeTool
-import com.odkan.android.agent.runtime.tools.ControlVolumeMediaTool
-import com.odkan.android.agent.runtime.tools.DeleteFileTool
-import com.odkan.android.agent.runtime.tools.DownloadFileTool
+import com.odkan.android.agent.runtime.tools.ExecShellTool
+import com.odkan.android.agent.runtime.tools.FetchWebTool
 import com.odkan.android.agent.runtime.tools.FinishTaskTool
 import com.odkan.android.agent.runtime.tools.GetDeviceContextTool
 import com.odkan.android.agent.runtime.tools.GetLocationTool
-import com.odkan.android.agent.runtime.tools.GetStorageInfoTool
 import com.odkan.android.agent.runtime.tools.LaunchAppTool
-import com.odkan.android.agent.runtime.tools.ListFilesTool
 import com.odkan.android.agent.runtime.tools.ListInstalledAppsTool
-import com.odkan.android.agent.runtime.tools.ListScheduledTasksTool
-import com.odkan.android.agent.runtime.tools.MakePhoneCallTool
-import com.odkan.android.agent.runtime.tools.MoveFileTool
-import com.odkan.android.agent.runtime.tools.OpenFileTool
-import com.odkan.android.agent.runtime.tools.OpenMapWithRouteTool
-import com.odkan.android.agent.runtime.tools.OpenSystemSettingsTool
-import com.odkan.android.agent.runtime.tools.OpenUrlTool
 import com.odkan.android.agent.runtime.tools.PressKeyTool
-import com.odkan.android.agent.runtime.tools.ReadCalendarEventsTool
+import com.odkan.android.agent.runtime.tools.QueryContentTool
 import com.odkan.android.agent.runtime.tools.ReadNotificationsTool
 import com.odkan.android.agent.runtime.tools.ReadScreenDomTool
-import com.odkan.android.agent.runtime.tools.ReadSmsTool
-import com.odkan.android.agent.runtime.tools.ReadTextFileTool
 import com.odkan.android.agent.runtime.tools.RecallTool
 import com.odkan.android.agent.runtime.tools.RememberTool
 import com.odkan.android.agent.runtime.tools.ScrollScreenTool
-import com.odkan.android.agent.runtime.tools.SearchContactsTool
-import com.odkan.android.agent.runtime.tools.CancelScheduledTaskTool
-import com.odkan.android.agent.runtime.tools.SendSmsTool
-import com.odkan.android.agent.runtime.tools.SetAlarmTool
-import com.odkan.android.agent.runtime.tools.ScheduleTaskTool
-import com.odkan.android.agent.runtime.tools.SetTimerTool
+import com.odkan.android.agent.runtime.tools.SendIntentTool
 import com.odkan.android.agent.runtime.tools.TapCoordsTool
-import com.odkan.android.agent.runtime.tools.ToggleFlashlightTool
 import com.odkan.android.agent.runtime.tools.ToolExecutionContext
 import com.odkan.android.agent.runtime.tools.ToolExecutionOutcome
+import com.odkan.android.agent.runtime.tools.TouchGestureTool
 import com.odkan.android.agent.runtime.tools.TypeTextTool
 import com.odkan.android.agent.runtime.tools.WaitTool
-import com.odkan.android.agent.runtime.tools.WriteTextFileTool
 import com.odkan.android.agent.settings.AgentExecutionMode
 import com.odkan.android.agent.settings.AgentPreferences
 import kotlinx.coroutines.CompletableDeferred
@@ -84,8 +66,9 @@ data class PendingUserQuestion(
 )
 
 data class CompletionPopupState(
-    val title: String = "İsteğiniz Yerine Getirilmiştir",
+    val title: String = "Your Request Has Been Completed",
     val summary: String,
+    val succeeded: Boolean = true,
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -115,47 +98,32 @@ class UniversalAgentOrchestrator(
 
     val toolRegistry = AgentToolRegistry().apply {
         registerAll(
-            ListInstalledAppsTool,
-            ListFilesTool,
-            OpenUrlTool,
-            OpenFileTool,
-            ReadTextFileTool,
-            WriteTextFileTool,
-            DownloadFileTool,
-            DeleteFileTool,
-            MoveFileTool,
-            GetStorageInfoTool,
-            GetLocationTool,
-            OpenMapWithRouteTool,
-            SendSmsTool,
-            ReadSmsTool,
-            RecallTool,
-            RememberTool,
-            GetDeviceContextTool,
-            ReadNotificationsTool,
-            ClearNotificationsTool,
-            SearchContactsTool,
-            ReadCalendarEventsTool,
-            AddCalendarEventTool,
-            SetAlarmTool,
-            SetTimerTool,
-            ToggleFlashlightTool,
-            ControlVolumeMediaTool,
-            MakePhoneCallTool,
+            // Göz & Uygulama Başlatma
             ReadScreenDomTool,
             CaptureScreenTool,
+            ListInstalledAppsTool,
             LaunchAppTool,
-            OpenSystemSettingsTool,
+            // El & Fiziksel Etkileşim
             ClickNodeTool,
             TapCoordsTool,
             TypeTextTool,
             ScrollScreenTool,
             PressKeyTool,
             WaitTool,
+            TouchGestureTool,
+            // Evrensel Sistem & İşletim Sistemi Primitifleri
+            SendIntentTool,
+            QueryContentTool,
+            ExecShellTool,
+            FetchWebTool,
+            GetDeviceContextTool,
+            GetLocationTool,
+            // Bildirim, Hafıza & Kullanıcı Etkileşimi
+            ReadNotificationsTool,
+            ClearNotificationsTool,
+            RecallTool,
+            RememberTool,
             AskUserTool,
-            ScheduleTaskTool,
-            ListScheduledTasksTool,
-            CancelScheduledTaskTool,
             FinishTaskTool
         )
     }
@@ -212,10 +180,11 @@ class UniversalAgentOrchestrator(
     fun submitUserAnswer(answer: String) {
         val trimmed = answer.trim()
         if (trimmed.isEmpty()) return
+        val isTr = preferences.appLanguage == "tr"
         _telemetry.value = _telemetry.value.copy(
             state = AgentTelemetryState.REASONING,
             pendingQuestion = null,
-            lastAction = "Yanıtınız iletildi: $trimmed"
+            lastAction = if (isTr) "Yanıtınız iletildi: $trimmed" else "Answer submitted: $trimmed"
         )
         pendingAnswerDeferred?.complete(trimmed)
         pendingAnswerDeferred = null
@@ -288,6 +257,7 @@ class UniversalAgentOrchestrator(
             userMemoryDao = userMemoryDao,
             executionMode = mode,
             targetDisplayId = targetDisplayId,
+            executionManager = executionManager,
             onAppLaunched = { pkg ->
                 if (mode == AgentExecutionMode.VIRTUAL_DISPLAY) {
                     audioIsolationManager.isolatePackageAudio(pkg)
@@ -296,21 +266,26 @@ class UniversalAgentOrchestrator(
             }
         )
 
+        val deviceLocale = java.util.Locale.getDefault()
         val nowStr = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm (EEEE)", if (isTr) java.util.Locale("tr") else java.util.Locale.US).format(java.util.Date())
         val langName = if (isTr) "Turkish (Türkçe)" else "English"
+        val deviceLangLabel = "${deviceLocale.displayLanguage} (${deviceLocale.language})"
         val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         val lockState = if (km?.isKeyguardLocked == true) "LOCKED" else "UNLOCKED"
+        val shizukuState = if (executionManager.isPrivilegedAvailable()) "active" else "inactive"
         val initialPrompt = """
             User Request: "$userGoal"
-            Preferred Language: $langName
+            Reply Language: $langName
+            Device System UI Language: $deviceLangLabel
             Device Lock State: $lockState
+            Shizuku Shell: $shizukuState
             Local Time: $nowStr
         """.trimIndent()
 
         AgentLogger.log(
             category = LogCategory.SESSION,
-            title = "Yeni oturum başlatıldı",
-            detail = "Hedef: \"$userGoal\" | Mod: $mode"
+            title = if (isTr) "Yeni oturum başlatıldı" else "New session started",
+            detail = if (isTr) "Hedef: \"$userGoal\" | Mod: $mode" else "Goal: \"$userGoal\" | Mode: $mode"
         )
 
         val session = AgentSession(initialPrompt)
@@ -320,11 +295,18 @@ class UniversalAgentOrchestrator(
             currentPackage = "",
             pendingQuestion = null,
             completionPopup = null,
-            lastAction = "Oturum başlatıldı: \"$userGoal\""
+            lastAction = if (isTr) "Oturum başlatıldı: \"$userGoal\"" else "Session started: \"$userGoal\""
         )
 
         val maxTurns = 25
         var turn = 0
+        var usedUiActions = false
+        var lastObservedDomPkg = ""
+        var lastObservedDomCount = -1
+        var lastObservedDomText = ""
+        var lastToolFailed = false
+        var lastToolWasScreenshot = false
+        var hasRejectedPrematureFinish = false
 
         while (turn < maxTurns && !isCancelled) {
             turn++
@@ -339,7 +321,9 @@ class UniversalAgentOrchestrator(
                     state = AgentTelemetryState.REASONING,
                     lastAction = retryMessage
                 )
-                voiceManager.speak(retryMessage, flush = true)
+                if (preferences.speakStepUpdates) {
+                    voiceManager.speak(retryMessage, flush = true)
+                }
             }
             when (result) {
                 is GeminiTurnResult.Error -> {
@@ -354,8 +338,12 @@ class UniversalAgentOrchestrator(
 
                 is GeminiTurnResult.TextResponse -> {
                     hapticEngine.playHeuristicHit()
-                    AgentLogger.log(LogCategory.SESSION, "Oturum tamamlandı (Metin)", result.text)
-                    handleTaskFinished(result.text, a11y, bringToFrontOnFinish)
+                    AgentLogger.log(
+                        LogCategory.SESSION,
+                        if (isTr) "Oturum tamamlandı (Metin)" else "Session completed (Text)",
+                        result.text
+                    )
+                    handleTaskFinished(result.text, true, a11y, bringToFrontOnFinish)
                     return@coroutineScope true
                 }
 
@@ -372,20 +360,66 @@ class UniversalAgentOrchestrator(
                         when (val outcome = toolRegistry.execute(call.name, call.args, callCtx)) {
                             is ToolExecutionOutcome.Continue -> {
                                 val toolElapsed = System.currentTimeMillis() - toolStart
-                                val domObj = outcome.responsePayload.optJSONObject("screen_dom")
-                                val domCount = domObj?.optInt("count", -1)
+                                if (call.name in setOf(
+                                        "click_node", "type_text", "tap_coords", "swipe_coords",
+                                        "scroll_screen", "long_press", "press_key",
+                                        "send_intent", "launch_app", "open_system_settings"
+                                    )
+                                ) {
+                                    usedUiActions = true
+                                }
+                                lastToolWasScreenshot = (call.name == "capture_screen" && outcome.imageBase64 != null)
+                                lastToolFailed =
+                                    (outcome.responsePayload.has("clicked") && !outcome.responsePayload.optBoolean("clicked", true)) ||
+                                    (outcome.responsePayload.has("typed") && !outcome.responsePayload.optBoolean("typed", true)) ||
+                                    (outcome.responsePayload.has("success") && !outcome.responsePayload.optBoolean("success", true))
+
+                                var domObj = outcome.responsePayload.optJSONObject("screen_dom")
+                                var domCount = domObj?.optInt("count", -1)
+                                var screenPkg = domObj?.optString("pkg").orEmpty()
+                                if (screenPkg.isNotBlank()) {
+                                    _telemetry.value = _telemetry.value.copy(currentPackage = screenPkg)
+                                }
+                                if (domObj != null) {
+                                    lastObservedDomPkg = screenPkg
+                                    lastObservedDomCount = domCount ?: -1
+                                    lastObservedDomText = domObj.optString("dom").orEmpty()
+                                }
                                 if (domObj != null && domCount != null && domCount > 0) {
                                     val uiHash = "${domObj.optString("pkg")}:${domObj.optString("dom").hashCode()}"
                                     when (loopGuard.evaluateState(uiHash)) {
                                         LoopGuardStatus.STUCK_DETECTED -> {
-                                            AgentLogger.log(LogCategory.ERROR, "Döngü tespit edildi, kurtarma deneniyor", uiHash)
+                                            AgentLogger.log(
+                                                LogCategory.ERROR,
+                                                if (isTr) "Döngü tespit edildi, kurtarma deneniyor" else "Loop detected, attempting recovery",
+                                                uiHash
+                                            )
                                             loopGuard.attemptSelfHealing(domObj.optString("pkg"))
+                                            val healedDom = com.odkan.android.agent.runtime.tools.captureSettledScreenDom(
+                                                callCtx,
+                                                initialDelayMs = 250L,
+                                                maxExtraWaitMs = 900L
+                                            )
+                                            outcome.responsePayload.put("screen_dom", healedDom)
+                                            outcome.responsePayload.put("loop_guard_recovery", "Screen stayed unchanged; Back/tap recovery ran. Check updated screen_dom.")
+                                            domObj = healedDom
+                                            domCount = healedDom.optInt("count", -1)
+                                            screenPkg = healedDom.optString("pkg").orEmpty()
+                                            if (screenPkg.isNotBlank()) {
+                                                _telemetry.value = _telemetry.value.copy(currentPackage = screenPkg)
+                                            }
                                         }
                                         LoopGuardStatus.CIRCUIT_BREAKER_TRIPPED -> {
-                                            AgentLogger.log(LogCategory.ERROR, "Döngü kesici (Circuit Breaker) tetiklendi", uiHash)
+                                            val stopMsg = if (isTr) "Aynı ekranda takılı kalındı, işlem durduruldu." else "Stuck on the same screen, stopped."
+                                            AgentLogger.log(
+                                                LogCategory.ERROR,
+                                                if (isTr) "Döngü kesici (Circuit Breaker) tetiklendi" else "Circuit breaker triggered",
+                                                uiHash
+                                            )
+                                            voiceManager.speak(stopMsg)
                                             _telemetry.value = _telemetry.value.copy(
                                                 state = AgentTelemetryState.HUMAN_INTERVENTION_REQUIRED,
-                                                lastAction = if (isTr) "Aynı ekranda takılı kalındı, işlem durduruldu." else "Stuck on the same screen, stopped."
+                                                lastAction = stopMsg
                                             )
                                             WakeWordService.resumeAfterExternalMic()
                                             return@coroutineScope false
@@ -395,25 +429,50 @@ class UniversalAgentOrchestrator(
                                 }
                                 val logDetail = buildString {
                                     append("Args: ${call.args}")
+                                    if (outcome.responsePayload.has("clicked") && !outcome.responsePayload.optBoolean("clicked", true)) {
+                                        append(" | clicked=false")
+                                    }
+                                    if (outcome.responsePayload.has("typed") && !outcome.responsePayload.optBoolean("typed", true)) {
+                                        append(" | typed=false")
+                                    }
                                     if (domCount != null && domCount >= 0) {
-                                        val pkg = domObj.optString("pkg").orEmpty()
-                                        append(" | Ekran: $pkg ($domCount öğe)")
+                                        val pkg = domObj?.optString("pkg").orEmpty()
+                                        append(if (isTr) " | Ekran: $pkg ($domCount öğe)" else " | Screen: $pkg ($domCount items)")
+                                        val domText = domObj?.optString("dom").orEmpty().trim()
+                                        if (domText.isNotEmpty()) {
+                                            append("\nDOM:\n").append(domText.take(3000))
+                                        }
+                                    } else if (call.name == "list_installed_apps") {
+                                        val matched = outcome.responsePayload.optJSONArray("apps")
+                                        if (matched != null) {
+                                            append(if (isTr) " | Eşleşen: ${matched.length()}" else " | Matched: ${matched.length()}")
+                                            val preview = buildString {
+                                                for (i in 0 until minOf(matched.length(), 15)) {
+                                                    val item = matched.optJSONObject(i) ?: continue
+                                                    if (isNotEmpty()) append(", ")
+                                                    append(item.optString("name")).append("=").append(item.optString("package"))
+                                                }
+                                            }
+                                            if (preview.isNotEmpty()) append("\n$preview")
+                                        }
                                     }
                                     if (outcome.responsePayload.has("error")) {
-                                        append(" | Hata: ${outcome.responsePayload.optString("error")}")
+                                        append(if (isTr) " | Hata: ${outcome.responsePayload.optString("error")}" else " | Error: ${outcome.responsePayload.optString("error")}")
                                     }
                                 }
                                 AgentLogger.log(
                                     category = LogCategory.TOOL,
-                                    title = "Araç: ${call.name}",
+                                    title = if (isTr) "Araç: ${call.name}" else "Tool: ${call.name}",
                                     detail = logDetail,
                                     durationMs = toolElapsed
                                 )
                                 outcome.statusMessage?.let { msg ->
                                     _telemetry.value = _telemetry.value.copy(lastAction = msg)
                                 }
-                                outcome.voiceMessage?.let { vMsg ->
-                                    voiceManager.speak(vMsg)
+                                if (preferences.speakStepUpdates) {
+                                    outcome.voiceMessage?.let { vMsg ->
+                                        voiceManager.speak(vMsg)
+                                    }
                                 }
                                 toolResponses.add(
                                     SessionToolResponseItem(
@@ -429,7 +488,7 @@ class UniversalAgentOrchestrator(
                             is ToolExecutionOutcome.AskUser -> {
                                 AgentLogger.log(
                                     category = LogCategory.SESSION,
-                                    title = "Kullanıcıya soruldu",
+                                    title = if (isTr) "Kullanıcıya soruldu" else "Asked user",
                                     detail = outcome.question
                                 )
                                 hapticEngine.playCircuitBreaker()
@@ -490,7 +549,7 @@ class UniversalAgentOrchestrator(
 
                                 AgentLogger.log(
                                     category = LogCategory.SESSION,
-                                    title = "Kullanıcı yanıtı alındı",
+                                    title = if (isTr) "Kullanıcı yanıtı alındı" else "User answer received",
                                     detail = userAnswer
                                 )
                                 // Onay kilidi: kullanıcı "Evet" / onay verdiyse aracı hemen çalıştır
@@ -501,7 +560,9 @@ class UniversalAgentOrchestrator(
                                         toolContext.approvedTools[call.name] = true
                                         when (val approvedOutcome = toolRegistry.execute(call.name, call.args, toolContext)) {
                                             is ToolExecutionOutcome.Continue -> {
-                                                approvedOutcome.voiceMessage?.let { vMsg -> voiceManager.speak(vMsg) }
+                                                if (preferences.speakStepUpdates) {
+                                                    approvedOutcome.voiceMessage?.let { vMsg -> voiceManager.speak(vMsg) }
+                                                }
                                                 toolResponses.add(
                                                     SessionToolResponseItem(
                                                         callId = call.callId,
@@ -513,9 +574,13 @@ class UniversalAgentOrchestrator(
                                                 )
                                             }
                                             is ToolExecutionOutcome.Finish -> {
-                                                AgentLogger.log(LogCategory.SESSION, "Görev tamamlandı", approvedOutcome.summary)
+                                                AgentLogger.log(
+                                                    LogCategory.SESSION,
+                                                    if (isTr) "Görev tamamlandı" else "Task completed",
+                                                    approvedOutcome.summary
+                                                )
                                                 hapticEngine.playHeuristicHit()
-                                                handleTaskFinished(approvedOutcome.summary, a11y, bringToFrontOnFinish)
+                                                handleTaskFinished(approvedOutcome.summary, approvedOutcome.succeeded, a11y, bringToFrontOnFinish)
                                                 return@coroutineScope true
                                             }
                                             is ToolExecutionOutcome.AskUser -> {
@@ -557,10 +622,46 @@ class UniversalAgentOrchestrator(
                             }
 
                             is ToolExecutionOutcome.Finish -> {
-                                AgentLogger.log(LogCategory.SESSION, "Görev tamamlandı", outcome.summary)
-                                hapticEngine.playHeuristicHit()
-                                handleTaskFinished(outcome.summary, a11y, bringToFrontOnFinish)
-                                return@coroutineScope true
+                                val stuckOnEmptySettingsSearch = lastObservedDomPkg == "com.android.settings.intelligence" && (
+                                    lastObservedDomCount in 0..6 ||
+                                        lastObservedDomText.contains("Son arama yok", ignoreCase = true) ||
+                                        lastObservedDomText.contains("No recent searches", ignoreCase = true)
+                                    )
+                                val missingEvidenceAfterUi = usedUiActions && outcome.evidence.isBlank() && !lastToolWasScreenshot
+                                val unverifiedUiFinish = usedUiActions && outcome.succeeded && !hasRejectedPrematureFinish &&
+                                    (stuckOnEmptySettingsSearch || lastToolFailed || missingEvidenceAfterUi)
+
+                                if (unverifiedUiFinish) {
+                                    hasRejectedPrematureFinish = true
+                                    AgentLogger.log(
+                                        category = LogCategory.ERROR,
+                                        title = if (isTr) "Doğrulanmamış bitiş reddedildi" else "Unverified finish_task rejected",
+                                        detail = "pkg=$lastObservedDomPkg count=$lastObservedDomCount failed=$lastToolFailed evidence=${outcome.evidence}"
+                                    )
+                                    toolResponses.add(
+                                        SessionToolResponseItem(
+                                            callId = call.callId,
+                                            toolName = call.name,
+                                            payload = JSONObject().apply {
+                                                put("rejected", true)
+                                                put(
+                                                    "error",
+                                                    "FINISH REJECTED: The latest screen ($lastObservedDomPkg, $lastObservedDomCount items) does NOT show the requested task completed. Search using Device System UI Language or press BACK and navigate via visible menu categories, then verify on screen before calling finish_task(succeeded=true). If unable, call finish_task(succeeded=false)."
+                                                )
+                                            },
+                                            isEphemeralScreenData = false
+                                        )
+                                    )
+                                } else {
+                                    AgentLogger.log(
+                                        LogCategory.SESSION,
+                                        if (isTr) "Görev tamamlandı" else "Task completed",
+                                        outcome.summary
+                                    )
+                                    hapticEngine.playHeuristicHit()
+                                    handleTaskFinished(outcome.summary, outcome.succeeded, a11y, bringToFrontOnFinish)
+                                    return@coroutineScope true
+                                }
                             }
                         }
                     }
@@ -573,13 +674,25 @@ class UniversalAgentOrchestrator(
         }
 
         val isTrFinal = preferences.appLanguage == "tr"
+        val limitMsg = if (isTrFinal) {
+            "Maksimum $maxTurns adım sınırına ulaşıldığı için işlem durduruldu."
+        } else {
+            "Stopped because the maximum limit of $maxTurns steps was reached."
+        }
+        val finalMsg = if (isCancelled) {
+            if (isTrFinal) "İşlem durduruldu." else "Action stopped."
+        } else {
+            AgentLogger.log(
+                category = LogCategory.ERROR,
+                title = if (isTrFinal) "Adım Sınırına Ulaşıldı" else "Max Steps Reached",
+                detail = limitMsg
+            )
+            voiceManager.speak(limitMsg)
+            limitMsg
+        }
         _telemetry.value = _telemetry.value.copy(
             state = AgentTelemetryState.STANDBY,
-            lastAction = if (isCancelled) {
-                if (isTrFinal) "İşlem durduruldu." else "Action stopped."
-            } else {
-                if (isTrFinal) "Oturum adım sınırına ulaştı." else "Session reached maximum steps."
-            },
+            lastAction = finalMsg,
             pendingQuestion = null
         )
         if (isCancelled || turn >= maxTurns) {
@@ -590,45 +703,63 @@ class UniversalAgentOrchestrator(
 
     private suspend fun handleTaskFinished(
         summary: String,
+        succeeded: Boolean,
         a11y: AiAccessibilityService,
         bringToFrontOnFinish: Boolean
     ) {
         val isTr = preferences.appLanguage == "tr"
         val lCtx = AgentPreferences.localizedContext(context, preferences.appLanguage)
-        val doneTitle = lCtx.getString(com.odkan.android.agent.R.string.completion_default_title)
+        val doneTitle = lCtx.getString(
+            if (succeeded) com.odkan.android.agent.R.string.completion_default_title
+            else com.odkan.android.agent.R.string.completion_failed_title
+        )
         _telemetry.value = _telemetry.value.copy(
-            state = AgentTelemetryState.STANDBY,
+            state = if (succeeded) AgentTelemetryState.STANDBY else AgentTelemetryState.ERROR_SELF_HEALING,
             lastAction = summary,
             pendingQuestion = null,
-            completionPopup = CompletionPopupState(title = doneTitle, summary = summary)
+            completionPopup = CompletionPopupState(title = doneTitle, summary = summary, succeeded = succeeded)
         )
 
+        val lead = if (succeeded) {
+            if (isTr) "İsteğiniz yerine getirilmiştir." else "Your request has been completed."
+        } else {
+            if (isTr) "İşlem tamamlanamadı." else "Could not complete your request."
+        }
+
         if (bringToFrontOnFinish) {
-            val spoken = if (isTr) "İsteğiniz yerine getirilmiştir. $summary" else "Your request has been completed. $summary"
+            val spoken = "$lead $summary"
             voiceManager.speak(spoken)
             WakeWordService.resumeAfterExternalMic()
             bringAppToFront()
             return
         }
 
-        // Arka plandan başlatıldıysa: yalnızca gerçekten başka bir uygulama açıldıysa kapatmayı teklif et
-        val openedAnotherApp = _telemetry.value.currentPackage.isNotBlank() &&
-            _telemetry.value.currentPackage != context.packageName
+        // Arka plandan başlatıldıysa: yalnızca gerçekten başka bir uygulama açıksa kapatmayı teklif et
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val homePkg = context.packageManager
+            .resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo
+            ?.packageName
+        val activePkg = _telemetry.value.currentPackage
+        val openedAnotherApp = activePkg.isNotBlank() &&
+            activePkg != context.packageName &&
+            activePkg != homePkg &&
+            activePkg != "com.android.systemui"
 
         if (!openedAnotherApp) {
-            val spoken = if (isTr) "İsteğiniz yerine getirilmiştir. $summary" else "Your request has been completed. $summary"
+            val spoken = "$lead $summary"
             voiceManager.speak(spoken)
             WakeWordService.resumeAfterExternalMic()
             return
         }
 
         val askClose = if (isTr) {
-            "İsteğiniz yerine getirilmiştir. $summary. Açık uygulamayı kapatıp ana ekrana döneyim mi?"
+            "$lead $summary. Açık uygulamayı kapatıp ana ekrana döneyim mi?"
         } else {
-            "Your request has been completed. $summary. Should I close the app and return home?"
+            "$lead $summary. Should I close the app and return home?"
         }
         voiceManager.speakAndWait(askClose)
-        val reply = WakeWordService.captureBackgroundAnswer(timeoutMs = 6000L)?.lowercase().orEmpty()
+        val reply = WakeWordService.captureBackgroundAnswer(timeoutMs = 9000L)?.lowercase().orEmpty()
         val shouldClose = listOf("evet", "kapat", "kapa", "tamam", "dön", "don", "olur", "ok", "yes", "close", "home", "sure")
             .any { reply.contains(it) }
         if (shouldClose) {

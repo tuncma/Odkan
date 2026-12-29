@@ -12,9 +12,13 @@ import java.util.Locale
 class AgentToolRegistry {
 
     private val tools = linkedMapOf<String, AgentTool>()
+    private var geminiPayloadCache: JSONArray? = null
+    private var openAiPayloadCache: JSONArray? = null
 
     fun register(tool: AgentTool) {
         tools[tool.name] = tool
+        geminiPayloadCache = null
+        openAiPayloadCache = null
     }
 
     fun registerAll(vararg items: AgentTool) {
@@ -24,6 +28,7 @@ class AgentToolRegistry {
     fun get(name: String): AgentTool? = tools[name]
 
     fun buildGeminiToolsPayload(): JSONArray {
+        geminiPayloadCache?.let { return it }
         val declarations = JSONArray()
         tools.values.forEach { tool ->
             declarations.put(tool.toFunctionDeclarationJson())
@@ -32,10 +37,11 @@ class AgentToolRegistry {
             put(JSONObject().apply {
                 put("functionDeclarations", declarations)
             })
-        }
+        }.also { geminiPayloadCache = it }
     }
 
     fun buildOpenAiToolsPayload(): JSONArray {
+        openAiPayloadCache?.let { return it }
         val arr = JSONArray()
         tools.values.forEach { tool ->
             arr.put(JSONObject().apply {
@@ -47,7 +53,7 @@ class AgentToolRegistry {
                 })
             })
         }
-        return arr
+        return arr.also { openAiPayloadCache = it }
     }
 
     private fun normalizeJsonSchemaTypes(obj: JSONObject): JSONObject {
@@ -87,22 +93,24 @@ class AgentToolRegistry {
         // --- Yıkıcı / riskli eylem onay kilidi ---
         val preferences = AgentPreferences(ctx.appContext)
         val riskyTools = setOf(
+            "exec_shell",
+            "clear_notifications",
             "make_phone_call",
             "send_sms",
-            "write_text_file",
-            "delete_file",
-            "move_file",
-            "add_calendar_event",
-            "set_alarm",
-            "set_timer",
-            "toggle_flashlight",
-            "clear_notifications"
+            "delete_file"
         )
-        if (preferences.requireApproval && riskyTools.contains(name) && ctx.approvedTools[name] != true) {
+        val isRiskyIntent = name == "send_intent" &&
+            args.optString("action", "").contains("CALL", ignoreCase = true)
+        if (preferences.requireApproval && (riskyTools.contains(name) || isRiskyIntent) && ctx.approvedTools[name] != true) {
             ctx.approvedTools[name] = false
+            val isTr = preferences.appLanguage == "tr"
             return ToolExecutionOutcome.AskUser(
-                question = "Riskli işlem '${name}'ı çalıştırmak istediğinize emin misiniz?",
-                options = listOf("Evet", "Hayır")
+                question = if (isTr) {
+                    "Riskli işlem '${name}'ı çalıştırmak istediğinize emin misiniz?"
+                } else {
+                    "Are you sure you want to run the sensitive action '$name'?"
+                },
+                options = if (isTr) listOf("Evet", "Hayır") else listOf("Yes", "No")
             )
         }
         ctx.approvedTools.remove(name)

@@ -42,6 +42,7 @@ import com.odkan.android.agent.designsystem.OdkanIcons
 import com.odkan.android.agent.designsystem.OdkanTheme
 import com.odkan.android.agent.runtime.audio.VoskModelManager
 import com.odkan.android.agent.runtime.audio.WakeWordService
+import com.odkan.android.agent.runtime.display.MediaProjectionCapturer
 import com.odkan.android.agent.runtime.overlay.FloatingMicOverlayService
 import com.odkan.android.agent.runtime.privileged.PermissionUtils
 import com.odkan.android.agent.settings.AgentPreferences
@@ -57,10 +58,17 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_START_VOICE = "START_VOICE"
         const val EXTRA_SPEAK_GREETING = "SPEAK_GREETING"
+        const val EXTRA_REQUEST_SCREEN_CAPTURE = "REQUEST_SCREEN_CAPTURE"
     }
 
     private var voiceTriggerState = mutableStateOf(0)
     private var speakGreetingOnTrigger = mutableStateOf(false)
+
+    private val screenCaptureLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        MediaProjectionCapturer.onConsentResult(this, result.resultCode, result.data)
+    }
 
     private val startupPermissionsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -230,6 +238,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAssistOrVoiceIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_REQUEST_SCREEN_CAPTURE, false) == true) {
+            screenCaptureLauncher.launch(MediaProjectionCapturer.createConsentIntent(this))
+            return
+        }
         if (!AgentPreferences(this).isAgentEnabled) return
         val isAssist = intent?.action == Intent.ACTION_ASSIST
         val isVoiceExtra = intent?.getBooleanExtra(EXTRA_START_VOICE, false) == true

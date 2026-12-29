@@ -62,7 +62,12 @@ object VoskModelManager {
                 instanceFollowRedirects = true
             }
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                return@withContext Result.failure(IllegalStateException("İndirme hatası: HTTP ${connection.responseCode}"))
+                val errMsg = if (lang == "tr") {
+                    "İndirme hatası: HTTP ${connection.responseCode}"
+                } else {
+                    "Download error: HTTP ${connection.responseCode}"
+                }
+                return@withContext Result.failure(IllegalStateException(errMsg))
             }
 
             val totalBytes = connection.contentLength.toLong().coerceAtLeast(1L)
@@ -108,11 +113,20 @@ object VoskModelManager {
             onProgress(95)
             val detectedRoot = findModelRoot(stagingDir)
             if (detectedRoot == null) {
-                val topItems = stagingDir.listFiles()?.joinToString { it.name } ?: "boş"
-                AgentLogger.log(LogCategory.ERROR, "Vosk model kökü bulunamadı", "İçerik: $topItems")
+                val topItems = stagingDir.listFiles()?.joinToString { it.name } ?: "empty"
+                AgentLogger.log(
+                    LogCategory.ERROR,
+                    if (lang == "tr") "Vosk model kökü bulunamadı" else "Vosk model root not found",
+                    if (lang == "tr") "İçerik: $topItems" else "Contents: $topItems"
+                )
                 tempZip.delete()
                 stagingDir.deleteRecursively()
-                return@withContext Result.failure(IllegalStateException("Model yapısı tanınamadı ($topItems)."))
+                val errMsg = if (lang == "tr") {
+                    "Model yapısı tanınamadı ($topItems)."
+                } else {
+                    "Unrecognized model structure ($topItems)."
+                }
+                return@withContext Result.failure(IllegalStateException(errMsg))
             }
 
             if (targetDir.exists()) targetDir.deleteRecursively()

@@ -39,7 +39,17 @@
     <string name="voice_confirm_no">Cancel</string>
     <string name="voice_cancelled">Action cancelled.</string>
     <string name="voice_default_greeting">Yes, I am listening</string>
+    <string name="voice_retry">Retry</string>
+    <string name="voice_err_audio">Microphone is busy or audio error (another app may be using the mic).</string>
+    <string name="voice_err_no_match">Couldn\'t hear you clearly. Tap Retry and speak again.</string>
+    <string name="voice_err_network">Network error during speech recognition.</string>
+    <string name="voice_err_busy">Speech recognizer is busy. Please try again.</string>
+    <string name="voice_err_unavailable">Speech recognition service is not available on this device.</string>
+    <string name="voice_err_generic">Voice error (%1$d). Tap Retry.</string>
+    <string name="voice_lang_badge_en">English (United States)</string>
+    <string name="voice_lang_badge_tr">Turkish (Türkiye)</string>
     <string name="completion_default_title">Your Request Has Been Completed</string>
+    <string name="completion_failed_title">Task Could Not Be Completed</string>
     <string name="completion_auto_close">This window will close automatically in a few seconds.</string>
 
     <!-- Quick Chips -->
@@ -160,6 +170,28 @@
     <string name="settings_token_usage">Today: %1$d tokens (%2$d reqs) • Month: %3$d tokens</string>
     <string name="settings_token_limit_label">Daily Token Limit (0 = Unlimited)</string>
     <string name="settings_token_warning_toggle">Warn when daily limit is reached</string>
+    <string name="settings_speak_steps_title">Speak Step Updates</string>
+    <string name="settings_speak_steps_desc">When off, only questions and final task results are spoken</string>
+    <string name="settings_confirm_request_title">Confirm Request</string>
+    <string name="settings_confirm_request_desc">When off, commands start immediately without repeating and asking</string>
+    <string name="settings_add_provider_btn">+ Add Provider / Server</string>
+    <string name="settings_edit_provider">Edit Provider</string>
+    <string name="settings_api_key_optional_local">API Key (Optional for Local)</string>
+    <string name="settings_hide">HIDE</string>
+    <string name="settings_show">SHOW</string>
+    <string name="settings_profile_saved_toast">Profile saved and activated</string>
+    <string name="settings_tts_voice_btn">Select Voice: %1$s</string>
+    <string name="settings_tts_pitch_label">Voice Pitch</string>
+    <string name="settings_tts_rate_label">Speech Speed</string>
+    <string name="settings_tts_select_voice">Choose Voice</string>
+    <string name="settings_tts_voices_empty">No voices found for the selected language.</string>
+    <string name="settings_tts_unavailable">Voice manager is unavailable.</string>
+    <string name="settings_tts_test_speaker">Test Voice (Phone Speaker)</string>
+    <string name="settings_default_assist_home_btn">Set Default Digital Assistant (Home Button)</string>
+    <string name="provider_custom_local">Custom Server / Local</string>
+    <string name="cd_floating_mic_idle">Odkan Voice Command</string>
+    <string name="cd_floating_mic_speaking">User Speaking</string>
+    <string name="cd_floating_mic_thinking">AI Thinking</string>
 
     <!-- Actions -->
     <string name="btn_init_vd">Test Sandbox Display</string>
